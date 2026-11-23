@@ -53,8 +53,27 @@ const app = initializeApp(firebaseConfig);
 //      · the `zz-*.mjs` inspection scripts in this repo (expected — that is the point).
 //      · any half-finished student session on a device that has not reloaded.
 //
-// For local development, set a debug token: run with VITE_APPCHECK_DEBUG=true, copy the
-// token the browser console prints, and register it under App Check → Manage debug tokens.
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// LOCAL DEVELOPMENT — App Check is ENFORCED on Firestore and Storage, so localhost gets its
+// reads refused until this machine holds a registered debug token. Two ways, and the first
+// is much the better one:
+//
+//   1. A FIXED token, in `.env.local` (gitignored):
+//        VITE_APPCHECK_DEBUG_TOKEN=<the uuid registered in the Console>
+//      Register the same value once under Firebase Console → App Check → the web app →
+//      ⋮ → Manage debug tokens. It then survives a cleared profile, an incognito window and
+//      a different browser, because the value comes from the env rather than the SDK.
+//
+//   2. VITE_APPCHECK_DEBUG=true, which makes the SDK MINT a random token and print it to the
+//      browser console for registering by hand. ⚠️ It is regenerated whenever site data is
+//      cleared, so every wipe needs another trip to the Console. Useful for a one-off.
+//
+// 🚫 A DEBUG TOKEN IS A BYPASS OF APP CHECK FOR WHOEVER HOLDS IT. Never commit one, never
+//    put one in CI, and remove it from the Console the moment a machine stops needing it.
+// ⚠️⚠️ BOTH PATHS ARE NOW GATED ON `import.meta.env.DEV`, and that guard is load-bearing.
+//    Without it a `VITE_APPCHECK_DEBUG=true` left in a build environment would ship a
+//    PRODUCTION bundle that asks Firebase to accept a debug token — App Check switched off
+//    for every student, with nothing on screen to say so.
 // ⚠️ A reCAPTCHA site key is PUBLIC by design — it ships in the browser on every site that
 // uses reCAPTCHA, and it only works on the domains registered against it. It is checked in
 // deliberately rather than kept as a build secret: an env-only key silently ships a build
@@ -64,9 +83,16 @@ const app = initializeApp(firebaseConfig);
 const APPCHECK_SITE_KEY = '6LckH9stAAAAABNS8suCHEo2TJUGFh2L2m-QzcU0';
 const appCheckSiteKey = import.meta.env.VITE_APPCHECK_SITE_KEY || APPCHECK_SITE_KEY;
 if (appCheckSiteKey) {
-  if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
-    // Firebase reads this global; it must be set before initializeAppCheck runs.
-    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  // Firebase reads this global; it must be set before initializeAppCheck runs.
+  if (import.meta.env.DEV) {
+    const fixed = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+    if (fixed) {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = fixed;
+      console.info('[appCheck] using the fixed debug token from .env.local');
+    } else if (import.meta.env.VITE_APPCHECK_DEBUG === 'true') {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+      console.info('[appCheck] debug mode: register the token printed below, then reload');
+    }
   }
   try {
     initializeAppCheck(app, {

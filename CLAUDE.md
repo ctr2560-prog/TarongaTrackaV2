@@ -199,10 +199,26 @@ marks a turn of phrase, and it is unanswerable for a class whose keeper said it 
   "New device" and souvenir access are all per device.
 - The **ten-word minimum** was set for an explanation task. Students wrote a median of 14 words,
   several landing on exactly 10. Worth revisiting after a run on the new prompts, not before.
-- 🔴 **Local development against Firestore is blocked.** App Check is enforced, so the app on
-  localhost has its reads refused and the `zz-*.mjs` scripts are dead. Admin work needs
-  `gcloud auth application-default login`; a browser needs a debug token registered in the
-  console. That is worth doing before the next student-facing build.
+- ✅ **Local development against Firestore WORKS NOW (2026-11-23).** App Check is enforced, so
+  localhost had its reads refused. Fixed with a **fixed** debug token: `VITE_APPCHECK_DEBUG_TOKEN`
+  in `.env.local` (gitignored by `*.local`), the same uuid registered under Firebase Console →
+  App Check → the web app → Manage debug tokens. ✅ Proven from `localhost:5173`: a real
+  `classes` query returned documents, and a Storage probe answered `storage/object-not-found`
+  rather than `storage/unauthenticated` — i.e. it reached the rules.
+  ⚠️ **Prefer the fixed token over `VITE_APPCHECK_DEBUG=true`**, which makes the SDK mint a new
+  random one every time site data is cleared, each needing another trip to the Console.
+  ⚠️⚠️ **BOTH ARE NOW GATED ON `import.meta.env.DEV`, and that guard closed a real hole**: the old
+  flag had none, so a `VITE_APPCHECK_DEBUG=true` left in a build environment would have shipped a
+  PRODUCTION bundle asking Firebase to accept a debug token — App Check off for every student,
+  with nothing on screen to say so. Verified the token and the whole branch are absent from
+  `npm run build` output.
+  🚫 **A debug token is an App Check bypass for whoever holds it.** Never commit one, never put
+  one in CI, and remove it from the Console when a machine stops needing it.
+  ⚠️ Registering one needs the project owner (**thebiologybloke@gmail.com**) and is the one step
+  that cannot be done from here — the sandbox refuses to mint a cloud access token. The exact
+  `debugTokens` POST is in the session log; the Console does the same job.
+  ⚠️ The `zz-*.mjs` scripts are still dead — they send no App Check token at all. This fixes the
+  BROWSER on localhost, not Node scripts.
 
 ---
 
