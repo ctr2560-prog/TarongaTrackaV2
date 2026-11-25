@@ -97,11 +97,11 @@ const RESPONSES = [
     answer: `Points sit with your **school**, not a class, and **300 earns a free class zoo visit**.\n\nThey come from running sessions, and from challenges. The **monthly challenge** on your dashboard is the quickest way up: do the thing, photograph it, tap Submit evidence, and Taronga reviews it before the points land. **See all challenges** lists the rest.\n\nThe leaderboard underneath shows where your school sits.\n\n⚠️ Points can only count if your school name is on your account. If the dashboard is asking you for it, that is why.`,
   },
   {
-    keywords: ['plan', 'book', 'device', 'ipad', 'lesson', 'resource', 'pre visit', 'post visit', 'outcome', 'syllabus', 'curriculum', 'assessment', 'accessibility'],
-    answer: `**Plan your visit** on the dashboard holds all of it:\n\n• **Book devices** Taronga has 20 Tracka phones a day, booked through the calendar\n• **Pre and post visit lessons** ready made, by subject and stage\n• **Excursion planning pack**, the **zoo map** and **How-to guides**\n• **Curriculum alignment** NSW outcomes, by subject and stage\n• **Assessment ideas** what the app evidences, plus post visit tasks with printable task notifications\n• **Accessibility and inclusion**\n\nEach class also has its own **Teacher Information Sheet** in the class screen sidebar, built for that class's programme and stage.`,
+    keywords: ['plan', 'book', 'device', 'ipad', 'outcome', 'syllabus', 'curriculum', 'accessibility'],
+    answer: `**Plan your visit** on the dashboard holds all of it:\n\n• **Book devices** Taronga has 20 Tracka phones a day, booked through the calendar\n• **Excursion planning pack**, the **zoo map** and **How-to guides**\n• **Curriculum alignment** NSW outcomes, by subject and stage\n• **Accessibility and inclusion**\n\nEach class also has its own **Teacher Information Sheet** in the class screen sidebar, built for that class's programme and stage.\n\n**Pre and post visit lessons and assessment ideas are in Wildly by Taronga**, not here. The Open Wildly button is on the dashboard.`,
   },
   {
-    keywords: ['wildly', 'back at school', 'after the visit', 'units'],
+    keywords: ['wildly', 'back at school', 'after the visit', 'units', 'lesson', 'resource', 'pre visit', 'post visit', 'pre-visit', 'post-visit', 'assessment'],
     answer: `**Wildly by Taronga** is the classroom side: lessons, units, assessments and professional learning.\n\nYour Tracka log in works there too, so it is the same email and password. The panel at the bottom of **Plan your visit** opens it, and so does the sidebar link.`,
   },
   {

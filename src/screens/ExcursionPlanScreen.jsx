@@ -31,7 +31,6 @@ const TILES = [
     body: 'Explore the NSW outcome mapping for your stage and subject, and download the print-ready teacher information sheet to share with your team.',
     actions: [
       { label:'Curriculum alignment', screen:'curriculumAlignment' },
-      { label:'Pre/post visit resources', screen:'resourceHub' },
     ],
   },
   {
@@ -88,7 +87,6 @@ const TILES = [
     front: 'Keep the learning going back at school',
     body: 'Submit your class to unlock post-learning activities, keep exploring with Wildly, and earn school points through class challenges.',
     actions: [
-      { label:'Pre/post learning', screen:'resourceHub' },
       { label:'Wildly by Taronga', href:'https://www.wildlybytaronga.com.au', external:true },
       { label:'Conservation in action', screen:'conservationGallery' },
     ],

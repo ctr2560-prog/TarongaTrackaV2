@@ -15,7 +15,6 @@ const MILESTONES = [
 ];
 
 const SvgPlus    = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-const SvgLayers  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>;
 const SvgHelpCircle = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17" strokeWidth="2.5"/></svg>;
 const SvgGlobe   = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>;
 const SvgZap    = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
@@ -33,7 +32,6 @@ const SvgStar  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="non
 const SvgBook  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>;
 const SvgCompass = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>;
 const SvgList  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="0.5" fill="currentColor"/><circle cx="3" cy="12" r="0.5" fill="currentColor"/><circle cx="3" cy="18" r="0.5" fill="currentColor"/></svg>;
-const SvgChart = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>;
 const SvgMail  = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>;
 
 const SvgUsers = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>;
@@ -78,13 +76,16 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
+// ⚠️ Pre/post visit lessons and Assessment ideas were REMOVED from here on 2026-11-26
+//    (Cameron): both now live in Wildly, which is where teacher planning content belongs.
+// 🚫 Do not add them back on the strength of the screens still existing — `resourceHub` and
+//    `assessmentIdeas` are still routed and still deep-linkable, deliberately, so an old
+//    bookmark does not 404. They simply have no entry point in the portal any more.
 const PLAN_LINKS = [
   { title:'Book devices',              desc:'Reserve Taronga phones for your visit',   icon:<SvgCalendarIcon/>, screen:'deviceBooking' },
-  { title:'Pre and post visit lessons', desc:'Ready-made lessons for before and after', icon:<SvgLayers/>,       screen:'resourceHub' },
   { title:'Excursion planning pack',   desc:'From booking to boarding the bus',        icon:<SvgBook/>,         screen:'excursionPlan' },
   { title:'Zoo map',                   desc:'Where every Tracka animal lives',         icon:<SvgCompass/>,      screen:'teacherMap' },
   { title:'Curriculum alignment',      desc:'NSW syllabus outcomes, mapped',           icon:<SvgList/>,         screen:'curriculumAlignment' },
-  { title:'Assessment ideas',          desc:'Evidence from the app, tasks for after',  icon:<SvgChart/>,        screen:'assessmentIdeas' },
   { title:'Accessibility and inclusion', desc:'Supports so every student can take part', icon:<SvgUsers/>,      screen:'accessibility' },
   { title:'Conservation in action',    desc:'What other schools have done',            icon:<SvgTree/>,         screen:'conservationGallery' },
   { title:'How-to guides',             desc:'Setting up, running and reviewing a class', icon:<SvgHelpCircle/>, screen:'teacherGuide' },

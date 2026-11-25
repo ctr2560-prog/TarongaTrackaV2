@@ -38,7 +38,7 @@ const STEPS = [
     id: 'plan',
     target: '[data-tour="plan"]',
     title: 'Everything for planning the visit',
-    text: 'Devices, pre and post visit lessons, the zoo map, syllabus outcomes, assessment ideas and the accessibility guide, all in one panel.',
+    text: 'Devices, the zoo map, syllabus outcomes, the excursion planning pack and the accessibility guide, all in one panel.',
   },
   {
     id: 'wildly',
