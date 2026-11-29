@@ -97,11 +97,18 @@ export default function WildestDreamsScreen() {
   const filmedCount = WD_STOPS.filter(s => clips[s.id]).length;
 
   // ── Saving a clip ────────────────────────────────────────────────────────
-  const keepClip = useCallback(async (clip) => {
+  const keepClip = useCallback(async (clip, typed = '') => {
     // The focus and the soundboard words are different things a student said, so the film
     // carries both. It used to be one OR the other, which silently discarded whichever the
     // student picked first.
-    const caption = [focus?.caption, ...sounds.map(s => s.caption)].filter(Boolean).join(' · ');
+    //
+    // ⚠️ TYPED WORDS WIN. If somebody wrote down what the student actually said, that is the
+    //    caption — "The koala was asleep in the tree" tells a Deaf viewer at a screening far
+    //    more than "What I like". The tapped words are the fallback, not a prefix: joining
+    //    both produced "What I like · Happy · The koala was asleep…", which is three different
+    //    registers in one line.
+    const tapped = [focus?.caption, ...sounds.map(s => s.caption)].filter(Boolean).join(' · ');
+    const caption = typed || tapped;
     // Show it immediately from the local object URL. The upload can take a while on zoo wifi,
     // and a student should never wait on a spinner to move to the next animal.
     setClips(prev => ({ ...prev, [stop.id]: clip.url }));

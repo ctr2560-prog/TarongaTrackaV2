@@ -19,6 +19,7 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   const [clip,  setClip]    = useState(null);      // { blob, url, fileExt, contentType }
   const [error, setError]   = useState('');
   const [front, setFront]   = useState(true);      // selfie by default — most students film themselves
+  const [words, setWords]   = useState('');        // optional caption, typed on the review screen
 
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
@@ -113,6 +114,7 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   const again = () => {
     if (clip?.url) URL.revokeObjectURL(clip.url);
     setClip(null);
+    setWords('');
     setPhase('ready');
   };
 
@@ -125,11 +127,30 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   if (phase === 'review' && clip) {
     return (
       <div>
-        <div className="wd-cam">
+        {/* ⚠️ `is-review` shrinks the box, and only here. Adding the words field pushed
+            "Record again" below the fold on a 360x640 phone — the same overflow Evolve hit on
+            its record screen. This is PLAYBACK, not the viewfinder, so a smaller box costs a
+            student nothing and the live camera is untouched. */}
+        <div className="wd-cam is-review">
           <video key="wd-playback" src={clip.url} controls playsInline
                  ref={el => { if (el) el.srcObject = null; }} />
         </div>
-        <button className="wd-btn" onClick={() => onKeep(clip)} style={{ marginBottom:'0.75rem' }}>
+        {/* ⚠️⚠️ OPTIONAL, AND IT HAS TO STAY OPTIONAL. This mode requires no writing and no
+            speech; a box that must be filled in would exclude exactly the students it is for.
+            Empty is a complete answer — the film then shows the words they tapped, as before.
+         ⚠️ It exists because the film captioned the PROMPT ("What I like") and never what a
+            student actually said, so a Deaf viewer at a class screening got the label and none
+            of the content.
+         🚫 Do NOT replace this with speech-to-text. It would send a child's voice to a
+            third-party recogniser, and accuracy on atypical speech is worst for precisely the
+            students who most need the caption — wrong words are worse than none. A support
+            person typing what they heard is accurate, private and works on every device. */}
+        <label className="wd-words">
+          <span>Words for the film <em>(you can leave this empty)</em></span>
+          <textarea value={words} onChange={e => setWords(e.target.value.slice(0, 120))}
+                    rows={2} maxLength={120} placeholder="Type what you said" />
+        </label>
+        <button className="wd-btn" onClick={() => onKeep(clip, words.trim())} style={{ marginBottom:'0.75rem' }}>
           ✓ Keep it
         </button>
         <button className="wd-btn wd-btn-quiet" onClick={again}>
