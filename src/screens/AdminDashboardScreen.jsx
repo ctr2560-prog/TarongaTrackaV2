@@ -13,8 +13,9 @@ import { useApp } from '../context/AppContext';
 import { ZOOSNOOZ_ANIMALS } from '../data/zoosnoozAnimals';
 import { ZOOYARD_ANIMALS } from '../data/zooyardAnimals';
 import { EVOLVE_CHAPTERS, EVOLVE_STORY_ORDER } from '../data/evolveAnimals';
+import { WD_STOPS } from '../modes/wildest-dreams/content';
 import { openEvolveCertificates } from '../utils/evolveCertificates';
-import { evolveSouvenirLink } from '../utils/evolveSouvenir';
+import { evolveSouvenirLink, wildestDreamsSouvenirLink } from '../utils/evolveSouvenir';
 import { getCurrentQuestionTexts, studentQuizPercent, legacyStoragePath,
          preTestPercent, averagePreTestPercent, averageQuizPercent, preTestConcepts } from '../utils/helpers';
 import DeviceBookingCalendar, { DEVICE_CAPACITY } from '../components/DeviceBookingCalendar';
@@ -2227,6 +2228,280 @@ function EvolveTab({ classes }) {
   );
 }
 
+// ─── Tab: Wildest Dreams → Films ──────────────────────────────────────────────
+// ⚠️ A DELIBERATE COPY of EvolveFilmsTab, not a shared component — the same reasoning as the
+//    three stitchers and the two parent letters. The two modes store their clips under
+//    different shapes (`evolve[chapterId]` vs `wildestDreams[stopId]`), WD has captions where
+//    Evolve has reflections, and a shared abstraction would let a change to one break the
+//    other. 🚫 Do not refactor these two into one.
+//
+// ⚠️⚠️ UNTIL NOW THE STAFF PORTAL COULD NOT PLAY A WILDEST DREAMS FILM AT ALL. It had an
+//    analytics VIEW for the mode and nothing to put in it, in a mode that is entirely video.
+//
+// ⚠️ NOTHING NUMERIC, and that is deliberate. WD has no points, badges, quizzes or marks by
+//    design. "3 of 8 stops" is what a student CHOSE to film, never a target — every stop is
+//    skippable, so a student who filmed three has not failed at anything. 🚫 Never add a
+//    completion percentage or a stat card here.
+const WD_GREEN = '#1A5238';
+
+function WildestDreamsFilmsTab({ classes }) {
+  const [docs,       setDocs]       = useState([]);
+  const [loading,    setLoading]    = useState(true);
+  const [expandedId, setExpandedId] = useState(null);
+  const [urlCache,   setUrlCache]   = useState({});   // docId → { filmUrl, clipUrls }
+  const [busy,       setBusy]       = useState({});
+  const [copied,     setCopied]     = useState(null);
+  const [saving,     setSaving]     = useState(null);
+  const [mp4Busy,    setMp4Busy]    = useState({});
+
+  const fmtWhen = (ts) => {
+    if (!ts) return '';
+    const d = ts instanceof Date ? ts : (ts.toDate?.() || new Date(ts));
+    return d.toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' });
+  };
+
+  const loadList = async () => {
+    setLoading(true);
+    const rows = [];
+    try {
+      for (const cls of classes.filter(c => c.sessionType === 'wildest-dreams')) {
+        const snap = await getDocs(collection(db, 'classes', cls.classCode, 'students'));
+        snap.docs.forEach(d => {
+          const sd = d.data();
+          const wd = sd.wildestDreams;
+          if (!wd) return;
+
+          const clips = [];
+          WD_STOPS.forEach(stop => {
+            const c = wd[stop.id];
+            if (!c?.clipURL) return;
+            clips.push({ stopId: stop.id, name: stop.name, caption: c.caption || '', clipURL: c.clipURL });
+          });
+          if (!wd.filmURL && !clips.length) return;
+
+          rows.push({
+            docId: `${cls.classCode}_${d.id}`,
+            studentDocId: d.id,
+            // No real names anywhere in this project — students pick an animal alias.
+            name: sd.name || d.id,
+            classCode: cls.classCode,
+            clips,
+            filmURL: wd.filmURL || null,
+            // ⚠️ Read off the STUDENT doc, unlike Evolve which needs a second pass over its
+            //    keepsake collection: WD writes the token to both places on submit.
+            souvenirToken: wd.souvenirToken || null,
+            when: wd.completedAt?.toDate?.() || null,
+          });
+        });
+      }
+      rows.sort((a, b) => (b.when || 0) - (a.when || 0));
+      setDocs(rows);
+    } catch (e) { console.error('[wd staff] load failed:', e); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { loadList(); }, [classes]);
+
+  // ⚠️ getMetadata, never getDownloadURL — the probe must not mint a permanent public link to
+  //    a child's video as a side effect of answering. See utils/mediaProbe.js.
+  const ensureUrls = async (entry) => {
+    if (urlCache[entry.docId]) return urlCache[entry.docId];
+    setBusy(prev => ({ ...prev, [entry.docId]: true }));
+    const base = `wildestDreams/${entry.classCode}/${entry.studentDocId}`;
+    let filmUrl = entry.filmURL || null;
+    if (!filmUrl) filmUrl = await findMediaPath(base, 'film');
+    const clipUrls = {};
+    await Promise.all(entry.clips.map(async clip => {
+      if (clip.clipURL) { clipUrls[clip.stopId] = clip.clipURL; return; }
+      const found = await findMediaPath(base, clip.stopId);
+      if (found) clipUrls[clip.stopId] = found;
+    }));
+    const result = { filmUrl, clipUrls };
+    setUrlCache(prev => ({ ...prev, [entry.docId]: result }));
+    setBusy(prev => ({ ...prev, [entry.docId]: false }));
+    return result;
+  };
+
+  // ⚠️ mintMediaUrl returns null when it cannot mint. Opening the stored value instead would
+  //    open a dead tab — the permanent tokens were revoked on 2026-10-03.
+  const open = async (path, what) => {
+    if (!path) { window.alert(`No ${what} in Storage for this student yet.`); return; }
+    const u = await mintMediaUrl(path);
+    if (u) window.open(u, '_blank', 'noopener');
+    else window.alert('That file could not be opened. The video itself is safe; the link needs renewing.');
+  };
+
+  const copy = async (value, key, { mint = true } = {}) => {
+    const text = mint ? await mintMediaUrl(value) : value;
+    if (!text) { window.alert('That link could not be prepared. The video itself is safe.'); return; }
+    navigator.clipboard.writeText(text)
+      .then(() => { setCopied(key); setTimeout(() => setCopied(null), 2000); })
+      .catch(() => window.prompt('Copy this:', text));
+  };
+
+  // A cross-origin <a download> navigates to the file instead of saving it; fetching to a blob
+  // forces a real save, and works because the bucket carries a CORS policy (cors.json).
+  const download = async (path, filename, key) => {
+    if (!path) return;
+    setSaving(key);
+    try {
+      const signed = await mintMediaUrl(path);
+      if (!signed) throw new Error('could not mint a link');
+      const r = await fetch(signed);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const obj = URL.createObjectURL(await r.blob());
+      const a = Object.assign(document.createElement('a'), { href: obj, download: filename });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(obj), 10000);
+    } catch (e) {
+      console.warn('[wd staff] download failed, opening instead:', e);
+      const u = await mintMediaUrl(path);
+      if (u) window.open(u, '_blank', 'noopener');
+      else window.alert('That file could not be downloaded. The video itself is safe.');
+    } finally { setSaving(null); }
+  };
+
+  const safe = (x) => String(x).replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '');
+  const fileFor = (path, entry, suffix) =>
+    `wildest-dreams-${safe(entry.classCode)}-${safe(entry.name)}${suffix}.${/\.mp4/i.test(path || '') ? 'mp4' : 'webm'}`;
+  const mp4Name = (entry, suffix) => `wildest-dreams-${safe(entry.classCode)}-${safe(entry.name)}${suffix}.mp4`;
+  const runMp4 = async (key, path, filename) => {
+    setMp4Busy(p => ({ ...p, [key]: true }));
+    try { await downloadAsMp4(path, filename); }
+    catch (e) { window.alert(e.message); }
+    finally { setMp4Busy(p => ({ ...p, [key]: false })); }
+  };
+
+  const pill = { padding:'0.38rem 0.75rem', borderRadius:'var(--t-r-pill)', border:'1px solid var(--t-stone)', background:'white', fontSize:'0.75rem', fontWeight:600, cursor:'pointer', color:'var(--t-deep)', whiteSpace:'nowrap' };
+
+  return (
+    <div>
+      <div style={{ marginBottom:'1.25rem' }}>
+        <h2 style={{ fontSize:'1.3rem', fontWeight:800, color:'var(--t-deep)', margin:'0 0 0.2rem' }}>🎬 Wildest Dreams Films</h2>
+        <p style={{ fontSize:'0.82rem', color:'var(--t-slate)', margin:0 }}>
+          Watch, download or copy a link to any student&apos;s film, and every clip that went into it.
+          Students are listed by their animal alias.
+        </p>
+      </div>
+
+      {loading ? (
+        <div style={{ padding:'2rem', textAlign:'center', color:'var(--t-slate)' }}>Loading films…</div>
+      ) : !docs.length ? (
+        <div style={{ padding:'2rem', textAlign:'center', color:'var(--t-slate)', background:'var(--t-chalk)', borderRadius:'var(--t-r-md)' }}>
+          No Wildest Dreams films yet. They appear here as students finish them.
+        </div>
+      ) : (
+        <div style={{ display:'flex', flexDirection:'column', gap:'0.6rem' }}>
+          {docs.map(entry => {
+            const cached = urlCache[entry.docId];
+            const isBusy = !!busy[entry.docId];
+            return (
+              <div key={entry.docId} style={{ background:'white', border:'1px solid var(--t-stone)', borderRadius:'var(--t-r-md)', padding:'0.85rem 1rem' }}>
+                <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:'1rem', flexWrap:'wrap' }}>
+                  <div style={{ minWidth:0 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:'0.45rem', marginBottom:'0.3rem', flexWrap:'wrap' }}>
+                      <span style={{ fontWeight:700, color:WD_GREEN, fontSize:'0.95rem' }}>{entry.name}</span>
+                      <span style={{ background:'#F0FFF4', border:'1px solid #BBF7D0', color:'#166534', fontSize:'0.67rem', fontWeight:700, padding:'0.12rem 0.5rem', borderRadius:999 }}>{entry.classCode}</span>
+                      {entry.filmURL && <span style={{ background:'#F9FAFB', border:'1px solid #E5E7EB', color:'#6B7280', fontSize:'0.67rem', fontWeight:600, padding:'0.12rem 0.5rem', borderRadius:999 }}>🎬 Film</span>}
+                    </div>
+                    <div style={{ fontSize:'0.74rem', color:'var(--t-slate)' }}>
+                      {entry.when ? fmtWhen(entry.when) + ' · ' : ''}
+                      {/* ⚠️ Of EIGHT STOPS, not of a target — every stop is skippable by design. */}
+                      {entry.clips.length} clip{entry.clips.length !== 1 ? 's' : ''} of {WD_STOPS.length} stops
+                    </div>
+                  </div>
+                  <div style={{ display:'flex', gap:'0.4rem', flexShrink:0, flexWrap:'wrap' }}>
+                    {/* ⚠️ Probe Storage on OPEN only. `setExpandedId(...) || ensureUrls(...)`
+                        looks equivalent and is not: setState returns undefined, so the probe
+                        also fired on every collapse. Same shape as Evolve's handleExpand. */}
+                    <button onClick={() => { const next = expandedId === entry.docId ? null : entry.docId; setExpandedId(next); if (next) ensureUrls(entry); }} style={pill}>
+                      ▶ Clips ({entry.clips.length})
+                    </button>
+                    <button disabled={isBusy} style={{ ...pill, opacity: isBusy ? 0.6 : 1 }}
+                      onClick={async () => { const { filmUrl } = await ensureUrls(entry); open(filmUrl, 'film'); }}>
+                      {isBusy ? '…' : 'Watch'}
+                    </button>
+                    <button disabled={isBusy} style={{ ...pill, opacity: isBusy ? 0.6 : 1 }}
+                      onClick={async () => { const { filmUrl } = await ensureUrls(entry); filmUrl ? download(filmUrl, fileFor(filmUrl, entry, '-film'), entry.docId) : window.alert('No film in Storage for this student yet.'); }}>
+                      {saving === entry.docId ? '…' : '↓'}
+                    </button>
+                    <Mp4Button busy={!!mp4Busy[`${entry.docId}_film`]}
+                      onRun={async () => {
+                        const { filmUrl } = await ensureUrls(entry);
+                        if (!filmUrl) { window.alert('No film in Storage for this student yet.'); return; }
+                        runMp4(`${entry.docId}_film`, filmUrl, mp4Name(entry, '-film'));
+                      }} />
+                  </div>
+                </div>
+
+                {expandedId === entry.docId && (
+                  <div style={{ marginTop:'0.85rem', paddingTop:'0.85rem', borderTop:'1px solid var(--t-stone)', display:'flex', flexDirection:'column', gap:'0.45rem' }}>
+                    {isBusy && <div style={{ fontSize:'0.78rem', color:'var(--t-slate)' }}>Loading Storage paths…</div>}
+
+                    {/* ⚠️ Only rendered when a token exists. A film made before the souvenir
+                        route was built on 2026-10-02 has none, and a fabricated link sends a
+                        family to "Code not found". */}
+                    {entry.souvenirToken && (
+                      <div style={{ display:'flex', alignItems:'center', gap:'0.75rem', background:'rgba(26,82,56,0.06)', border:'1px solid rgba(26,82,56,0.18)', borderRadius:'var(--t-r-sm)', padding:'0.55rem 0.85rem' }}>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ fontWeight:700, fontSize:'0.8rem', color:WD_GREEN, marginBottom:'0.12rem' }}>🔗 Keepsake link</div>
+                          <div style={{ fontFamily:'monospace', fontSize:'0.68rem', color:'var(--t-slate)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                            {wildestDreamsSouvenirLink(entry.classCode, entry.studentDocId, entry.souvenirToken)}
+                          </div>
+                        </div>
+                        <button style={{ flexShrink:0, padding:'0.3rem 0.7rem', borderRadius:'var(--t-r-pill)', border:'none', background: copied === `${entry.docId}_souv` ? '#22C55E' : WD_GREEN, color:'white', fontSize:'0.7rem', fontWeight:700, cursor:'pointer' }}
+                          onClick={() => copy(wildestDreamsSouvenirLink(entry.classCode, entry.studentDocId, entry.souvenirToken), `${entry.docId}_souv`, { mint:false })}>
+                          {copied === `${entry.docId}_souv` ? '✓' : 'Copy'}
+                        </button>
+                      </div>
+                    )}
+
+                    {entry.clips.map(clip => {
+                      const key = `${entry.docId}_${clip.stopId}`;
+                      const url = cached?.clipUrls?.[clip.stopId];
+                      return (
+                        <div key={clip.stopId} style={{ display:'flex', alignItems:'center', gap:'0.75rem', background:'var(--t-chalk)', borderRadius:'var(--t-r-sm)', padding:'0.55rem 0.85rem' }}>
+                          <div style={{ flex:1, minWidth:0 }}>
+                            <div style={{ fontWeight:600, fontSize:'0.8rem', color:'var(--t-deep)', marginBottom:'0.12rem' }}>
+                              {clip.name}
+                              {/* ⚠️ The caption is the student's OWN chosen words. For a student
+                                  with little or no speech it may be the only language attached
+                                  to their work, so it is shown, never hidden behind a hover. */}
+                              {clip.caption && <span style={{ fontWeight:400, color:'var(--t-slate)' }}> · {clip.caption}</span>}
+                            </div>
+                            <div style={{ fontFamily:'monospace', fontSize:'0.68rem', color:'var(--t-slate)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                              {url || (isBusy ? '…' : 'No clip in Storage yet')}
+                            </div>
+                          </div>
+                          {url && (
+                            <>
+                              <button style={{ ...pill, padding:'0.3rem 0.7rem', fontSize:'0.7rem' }} onClick={() => open(url, 'clip')}>Watch</button>
+                              <button style={{ ...pill, padding:'0.3rem 0.7rem', fontSize:'0.7rem' }}
+                                onClick={() => download(url, fileFor(url, entry, `-${clip.stopId}`), `${key}_dl`)}>
+                                {saving === `${key}_dl` ? '…' : '↓'}
+                              </button>
+                              <Mp4Button small busy={!!mp4Busy[`${key}_mp4`]}
+                                onRun={() => runMp4(`${key}_mp4`, url, mp4Name(entry, `-${clip.stopId}`))} />
+                              <button style={{ flexShrink:0, padding:'0.3rem 0.7rem', borderRadius:'var(--t-r-pill)', border:'none', background: copied === key ? '#22C55E' : WD_GREEN, color:'white', fontSize:'0.7rem', fontWeight:700, cursor:'pointer' }}
+                                onClick={() => copy(url, key)}>
+                                {copied === key ? '✓' : 'Copy'}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Tab: Programmes (wrapper) ────────────────────────────────────────────────
 // ZooSnooz, Evolve and ZooYard are the same job three times over: per-programme student output.
 // Nobody needs two of them at once, so they were three top-level tabs competing for the same
@@ -2236,10 +2511,11 @@ function ProgrammesTab({ classes }) {
   return (
     <div>
       <SubTabs value={sub} onChange={setSub}
-        items={[['zoosnooz', '🌙 ZooSnooz'], ['evolve', '✦ Evolve'], ['zooyard', '🌳 ZooYard']]} />
+        items={[['zoosnooz', '🌙 ZooSnooz'], ['evolve', '✦ Evolve'], ['zooyard', '🌳 ZooYard'], ['wildest', '🎬 Wildest Dreams']]} />
       {sub === 'zoosnooz' && <ZooSnoozAdminTab classes={classes} />}
       {sub === 'evolve'   && <EvolveTab classes={classes} />}
       {sub === 'zooyard'  && <ZooYardAdminTab classes={classes} />}
+      {sub === 'wildest'  && <WildestDreamsFilmsTab classes={classes} />}
     </div>
   );
 }
