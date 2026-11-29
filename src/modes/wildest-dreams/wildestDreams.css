@@ -148,6 +148,14 @@
   text-align: center;
 }
 .wd-choice .wd-ico { font-size: 2.4rem; line-height: 1; }
+
+/* ⚠️ A SYMBOL IS AN IMAGE, SO IT NEEDS A SIZE — font-size alone governs only the emoji
+   fallback. These are square Mulberry SVGs; `contain` keeps them square whatever the box.
+   🚫 Do not set a colour or a filter on them: recolouring a Mulberry symbol makes a
+   derivative work under CC BY-SA. See public/symbols/CREDITS.md. */
+.wd-ico img { width: 4.4rem; height: 4.4rem; object-fit: contain; display: block; }
+.wd-step-ico img { width: 3.4rem; height: 3.4rem; object-fit: contain; display: block; }
+.wd-step-ico { font-size: 2.4rem; line-height: 1; }
 /* Selected state must NOT be colour-only (WCAG 1.4.1) — a colour-blind student would see two
    identical buttons. The tick is the real signal; the tint just reinforces it. */
 .wd-choice { position: relative; }

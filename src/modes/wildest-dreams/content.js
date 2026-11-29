@@ -48,13 +48,16 @@ export const WD_STOPS = [
 // ── What the student chooses to talk about ─────────────────────────────────────
 // `caption` is what appears on the finished film. It is written in the student's voice, first
 // person, because the film is theirs — not a label describing what they did.
+// ⚠️ `symbol` names a file in public/symbols (a Mulberry AAC symbol); `icon` is the EMOJI
+//    FALLBACK and nothing more. 🚫 Do not delete `icon` to tidy up — it is what a student sees
+//    if the SVG is blocked by a school network. See components/Symbol.jsx.
 export const WD_FOCUS = [
-  { id: 'like',   icon: '💚', label: 'What I like',    caption: 'What I like', voice: 'focus-like' },
-  { id: 'see',    icon: '👀', label: 'What I see',     caption: 'What I see', voice: 'focus-see' },
-  { id: 'hear',   icon: '👂', label: 'What I hear',    caption: 'What I hear', voice: 'focus-hear' },
-  { id: 'notice', icon: '🔎', label: 'What I notice',  caption: 'What I notice', voice: 'focus-notice' },
-  { id: 'feel',   icon: '🙂', label: 'How I feel',     caption: 'How I feel', voice: 'focus-feel' },
-  { id: 'other',  icon: '✨', label: 'Something else', caption: 'My film', voice: 'focus-other' },
+  { id: 'like',   icon: '💚', symbol: 'like', label: 'What I like',    caption: 'What I like', voice: 'focus-like' },
+  { id: 'see',    icon: '👀', symbol: 'see', label: 'What I see',     caption: 'What I see', voice: 'focus-see' },
+  { id: 'hear',   icon: '👂', symbol: 'hear', label: 'What I hear',    caption: 'What I hear', voice: 'focus-hear' },
+  { id: 'notice', icon: '🔎', symbol: 'notice', label: 'What I notice',  caption: 'What I notice', voice: 'focus-notice' },
+  { id: 'feel',   icon: '🙂', symbol: 'feel', label: 'How I feel',     caption: 'How I feel', voice: 'focus-feel' },
+  { id: 'other',  icon: '✨', symbol: 'other', label: 'Something else', caption: 'My film', voice: 'focus-other' },
 ];
 
 // ── Soundboard ─────────────────────────────────────────────────────────────────
@@ -69,14 +72,14 @@ export const WD_FOCUS = [
 // sentence, so it was a broken promise and got tapped-then-abandoned. Real animal audio now lives
 // on the Watch screen, where you are actually looking at the animal — see `sound` on WD_STOPS.
 export const WD_SOUNDBOARD = [
-  { id: 'happy',    icon: '😊', label: 'Happy',        say: 'Happy',          caption: 'Happy', voice: 'word-happy' },
-  { id: 'excited',  icon: '🤩', label: 'Excited',      say: 'Excited',        caption: 'Excited!', voice: 'word-excited' },
-  { id: 'wow',      icon: '😮', label: 'Wow!',         say: 'Wow',            caption: 'Wow!', voice: 'word-wow' },
-  { id: 'look',     icon: '👉', label: 'Look at that', say: 'Look at that',   caption: 'Look at that!', voice: 'word-look' },
-  { id: 'fav',      icon: '⭐', label: 'My favourite', say: 'My favourite',   caption: 'My favourite', voice: 'word-fav' },
-  { id: 'amazing',  icon: '🌟', label: 'Amazing',      say: 'Amazing',        caption: 'Amazing!', voice: 'word-amazing' },
-  { id: 'calm',     icon: '🌿', label: 'Calm',         say: 'Calm',           caption: 'Calm', voice: 'word-calm' },
-  { id: 'funny',    icon: '😄', label: 'Funny',        say: 'Funny',          caption: 'Funny!', voice: 'word-funny' },
+  { id: 'happy',    icon: '😊', symbol: 'happy', label: 'Happy',        say: 'Happy',          caption: 'Happy', voice: 'word-happy' },
+  { id: 'excited',  icon: '🤩', symbol: 'excited', label: 'Excited',      say: 'Excited',        caption: 'Excited!', voice: 'word-excited' },
+  { id: 'wow',      icon: '😮', symbol: 'wow', label: 'Wow!',         say: 'Wow',            caption: 'Wow!', voice: 'word-wow' },
+  { id: 'look',     icon: '👉', symbol: 'look', label: 'Look at that', say: 'Look at that',   caption: 'Look at that!', voice: 'word-look' },
+  { id: 'fav',      icon: '⭐', symbol: 'fav', label: 'My favourite', say: 'My favourite',   caption: 'My favourite', voice: 'word-fav' },
+  { id: 'amazing',  icon: '🌟', symbol: 'amazing', label: 'Amazing',      say: 'Amazing',        caption: 'Amazing!', voice: 'word-amazing' },
+  { id: 'calm',     icon: '🌿', symbol: 'calm', label: 'Calm',         say: 'Calm',           caption: 'Calm', voice: 'word-calm' },
+  { id: 'funny',    icon: '😄', symbol: 'funny', label: 'Funny',        say: 'Funny',          caption: 'Funny!', voice: 'word-funny' },
 ];
 
 // How many soundboard words can ride on one clip. More than one, because "Look at that" AND "My
@@ -90,9 +93,9 @@ export const WD_COPY = {
   welcomeTitle: 'Wildest Dreams',
   welcomeLead:  'Make your own animal film.',
   welcomeSteps: [
-    { icon: '👀', text: 'Watch the animal' },
-    { icon: '👆', text: 'Pick what to talk about' },
-    { icon: '🎥', text: 'Film it' },
+    { icon: '👀', symbol: 'step-watch', text: 'Watch the animal' },
+    { icon: '👆', symbol: 'step-pick', text: 'Pick what to talk about' },
+    { icon: '🎥', symbol: 'step-film', text: 'Film it' },
   ],
   start:        'Start',
   pickStop:     'Pick an animal',

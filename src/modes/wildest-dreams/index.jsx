@@ -13,6 +13,7 @@ import Shell from './components/Shell';
 import BigChoice from './components/BigChoice';
 import Soundboard from './components/Soundboard';
 import Recorder from './components/Recorder';
+import WdSymbol from './components/Symbol';
 
 // WildestDreamsScreen — the mode's own sub-router.
 //
@@ -265,7 +266,7 @@ export default function WildestDreamsScreen() {
         <div style={{ display:'flex', flexDirection:'column', gap:'1rem', margin:'0.5rem 0 1.75rem' }}>
           {WD_COPY.welcomeSteps.map((s, i) => (
             <div key={i} style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
-              <span aria-hidden="true" style={{ fontSize:'2.4rem', lineHeight:1 }}>{s.icon}</span>
+              <WdSymbol name={s.symbol} fallback={s.icon} className="wd-step-ico" />
               <span style={{ fontSize:'1.2rem', fontWeight:700 }}>{s.text}</span>
             </div>
           ))}
@@ -348,7 +349,7 @@ export default function WildestDreamsScreen() {
           {WD_FOCUS.map(f => (
             // No `selected`: tapping navigates straight to filming, so a selected state would
             // never be seen. See the note in BigChoice.
-            <BigChoice key={f.id} icon={f.icon} label={f.label} voice={f.voice}
+            <BigChoice key={f.id} icon={f.icon} symbol={f.symbol} label={f.label} voice={f.voice}
               onClick={() => { setFocus(f); setPhase('film'); }} />
           ))}
         </div>

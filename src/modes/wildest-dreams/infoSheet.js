@@ -315,7 +315,8 @@ p.lead{font-size:10pt;color:${BRAND.charcoal};max-width:70ch}
     </div>
     <div class="ftr-right">
       Wildest Dreams · Stage ${stageNum}<br>
-      taronga.org.au · Education Programs
+      taronga.org.au · Education Programs<br>
+      <span style="font-size:7.5pt;opacity:0.75">Symbols: Mulberry Symbol Set, &copy; Steve Lee, CC BY-SA 4.0</span>
     </div>
   </div>
 

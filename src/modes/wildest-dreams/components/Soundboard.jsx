@@ -1,5 +1,6 @@
 import { WD_SOUNDBOARD, WD_MAX_SOUNDS } from '../content';
 import { speak } from '../speech';
+import WdSymbol from './Symbol';
 
 // Soundboard — OPTIONAL. Never a required step, never blocks finishing a stop.
 //
@@ -37,7 +38,7 @@ export default function Soundboard({ selected = [], onToggle, onClose }) {
             // adds a tick so the selection is never signalled by colour alone.
             <button key={item.id} className="wd-choice" aria-pressed={on}
               onClick={() => tap(item)}>
-              <span className="wd-ico" aria-hidden="true">{item.icon}</span>
+              <WdSymbol name={item.symbol} fallback={item.icon} />
               <span>{item.label}</span>
             </button>
           );
