@@ -89,10 +89,16 @@ export function pickMimeType(candidates = MIME_CANDIDATES) {
 }
 
 // Records the given live stream. Returns a stop() handle; the blob arrives via onComplete.
-export function startChapterRecording(stream, { onComplete, onError }) {
+//
+// ⚠️⚠️ THIS FUNCTION RECORDS FOR BOTH EVOLVE AND WILDEST DREAMS — it is the one place either
+//    mode labels a clip, and WD has no recorder of its own. 🚫 A change here reaches both.
+//    `videoBitsPerSecond` is therefore an OPTION with Evolve's existing 2 Mbps as the default:
+//    Wildest Dreams passes a lower one because its clips have no length limit by design, and
+//    at 2 Mbps a long clip is a sixteen-megabyte-a-minute upload on zoo wifi.
+export function startChapterRecording(stream, { onComplete, onError, videoBitsPerSecond = 2_000_000 }) {
   const { mimeType } = pickMimeType();
   const chunks = [];
-  const opts = { videoBitsPerSecond: 2_000_000 };
+  const opts = { videoBitsPerSecond };
   if (mimeType) opts.mimeType = mimeType;
 
   let mr;

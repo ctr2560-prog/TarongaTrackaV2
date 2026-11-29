@@ -83,6 +83,16 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
       return;
     }
     const handle = startChapterRecording(streamRef.current, {
+      // ⚠️⚠️ LEANER THAN EVOLVE ON PURPOSE, AND IT IS THE REASON THERE STILL NEEDS TO BE NO
+      //    TIME LIMIT. The clips are stitched into a 720x1280 film, so anything above this is
+      //    bytes uploaded over zoo wifi that never reach the screen. At Evolve's 2 Mbps a
+      //    five-minute clip is 75MB; at 1.2 it is 45MB. ⚠️ Not free: the film re-encodes these
+      //    clips, so there is a generation of loss either way and this adds a little to it.
+      //    At 720x1280 on a phone it is not visible, and an upload that completes beats a
+      //    sharper one that does not.
+      // 🚫 Do not "align" this with Evolve. Evolve's chapters are short and prompted; this
+      //    mode deliberately lets a student take as long as they need.
+      videoBitsPerSecond: 1_200_000,
       onComplete: (result) => { setClip(result); setPhase('review'); stopCamera(); },
       onError: (e) => {
         console.warn('[wildestDreams] recording failed:', e?.message || e);
