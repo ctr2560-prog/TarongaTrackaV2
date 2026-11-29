@@ -364,53 +364,14 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
     onProgress?.(Math.round(((i + 1) / TOTAL) * 100), i);
 
     const bandY = H / 2 - 190, bandH = 380;
-    // The caption is the student's voice on the film, so it gets the large type and the animal
-    // name is secondary.
-    //
-    // ⚠️⚠️ IT WRAPS NOW, AND THAT IS NOT COSMETIC. It used to shrink-to-fit on one line with a
-    //    comment saying "a caption is always short" — true while the only captions were
-    //    "What I like" and a soundboard word. Since a student can type what they actually SAID,
-    //    a caption can be a sentence, and the old code would have shrunk it to the 28px floor
-    //    and then drawn it straight off both edges of the frame. 🚫 Do not put the one-line
-    //    version back.
+    // The caption is the student's chosen focus ("What I like") or a soundboard word they
+    // tapped. It is their voice on the film, so it gets the large type; the animal name is
+    // secondary. Shrink-to-fit rather than wrap, because a caption is always short.
     const capText = captions[c.id] || '';
-    const CAP_MAX_LINES = 3;
-    let titleSize = 60, capLines = [];
-    const wrap = (size) => {
-      ctx.font = `bold ${size}px "Taronga Headline", sans-serif`;
-      const lines = [];
-      let line = '';
-      for (const word of capText.split(/\s+/).filter(Boolean)) {
-        const next = line ? `${line} ${word}` : word;
-        if (ctx.measureText(next).width > W - 80 && line) { lines.push(line); line = word; }
-        else line = next;
-      }
-      if (line) lines.push(line);
-      return lines;
-    };
-    const fits = (line) => ctx.measureText(line).width <= W - 80;
-    if (capText) {
-      capLines = wrap(titleSize);
-      // Shrink while it needs too many lines OR while any single line is still too wide — a
-      // short caption keeps the full 60px it has always had.
-      // ⚠️⚠️ THE SECOND CONDITION IS NOT BELT AND BRACES. `wrap` can only break at a space, so
-      //    one long unbroken word is ONE line and the length test alone never fires: measured,
-      //    a 39-character word drew straight off both edges of the frame at full size.
-      while ((capLines.length > CAP_MAX_LINES || capLines.some(l => !fits(l))) && titleSize > 28) {
-        titleSize -= 4; capLines = wrap(titleSize);
-      }
-      // ⚠️ Still too long at the floor: ellipsed rather than drawn off-frame. The whole caption
-      //    survives in Firestore and in the teacher and staff views either way.
-      if (capLines.length > CAP_MAX_LINES) {
-        capLines = capLines.slice(0, CAP_MAX_LINES);
-        capLines[CAP_MAX_LINES - 1] += '…';
-      }
-      capLines = capLines.map(line => {
-        if (fits(line)) return line;
-        let t = line;
-        while (t && !fits(t + '…')) t = t.slice(0, -1);
-        return t + '…';
-      });
+    let titleSize = 60;
+    ctx.font = `bold ${titleSize}px "Taronga Headline", sans-serif`;
+    while (capText && ctx.measureText(capText).width > W - 80 && titleSize > 28) {
+      titleSize -= 4; ctx.font = `bold ${titleSize}px "Taronga Headline", sans-serif`;
     }
     const finalTitleSize = titleSize;
     await drawCardFor(() => {
@@ -422,13 +383,9 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
       ctx.textAlign = 'center';
       ctx.fillStyle = '#FFD98A'; ctx.font = '400 30px "DM Sans", sans-serif';
       ctx.fillText((c.name || '').toUpperCase(), W / 2, H / 2 - 110);
-      if (capLines.length) {
+      if (capText) {
         ctx.fillStyle = '#FFFFFF'; ctx.font = `bold ${finalTitleSize}px "Taronga Headline", sans-serif`;
-        // Centred as a block on the old single-line baseline, so one line lands exactly where
-        // it always did and extra lines grow evenly either side of it.
-        const lh = Math.round(finalTitleSize * 1.18);
-        const top = (H / 2 + 20) - ((capLines.length - 1) * lh) / 2;
-        capLines.forEach((ln, n) => ctx.fillText(ln, W / 2, top + n * lh));
+        ctx.fillText(capText, W / 2, H / 2 + 20);
       }
       ctx.textAlign = 'left';
     }, 2400);
