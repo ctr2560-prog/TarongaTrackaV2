@@ -141,6 +141,19 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
     img.src = 'images/logo.png';
   });
 
+  // ⚠️ The stop cards are PHOTO-LED, like ZooSnooz's. Loaded up front rather than per card:
+  //    a card draws for 2.4 seconds and a half-loaded photo would pop in mid-shot.
+  // ⚠️ A failed load resolves to null, never rejects — one missing file must not cost the
+  //    student their film, and the card falls back to the plain gradient.
+  const stopPhotos = {};
+  await Promise.all(clips.map(c => new Promise(res => {
+    if (!c.image) { res(null); return; }
+    const im = new Image();
+    im.onload = () => { stopPhotos[c.id] = im; res(im); };
+    im.onerror = () => res(null);
+    im.src = c.image.replace(/^\//, '');
+  })));
+
   try {
     const hf = new FontFace('Taronga Headline', 'url(images/TarongaHeadline-Regular.ttf)');
     await hf.load();
@@ -363,7 +376,6 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
     const c = clips[i];
     onProgress?.(Math.round(((i + 1) / TOTAL) * 100), i);
 
-    const bandY = H / 2 - 190, bandH = 380;
     // The caption is the student's chosen focus ("What I like") or a soundboard word they
     // tapped. It is their voice on the film, so it gets the large type; the animal name is
     // secondary. Shrink-to-fit rather than wrap, because a caption is always short.
@@ -374,18 +386,71 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
       titleSize -= 4; ctx.font = `bold ${titleSize}px "Taronga Headline", sans-serif`;
     }
     const finalTitleSize = titleSize;
+    // ⚠️⚠️ THE ZOOSNOOZ CARD, PORTED (2026-11-29, Cameron's request). It was a translucent
+    //    band on a flat gradient; it is photo-led now, with the same veil, vignette and ramps
+    //    as `functions/film/cards.js` so the two modes read as one product.
+    // 🚫 The numbers are COPIED from that file, not re-derived. Changing one here alone makes
+    //    a ZooSnooz card and a Wildest Dreams card that no longer match.
+    // ⚠️ No badge and no scientific name: WD has no badges by design, and the caption is the
+    //    student's own words, which is what belongs in that slot here.
     await drawCardFor(() => {
       drawBg();
-      ctx.fillStyle = 'rgba(6,26,16,0.42)'; ctx.fillRect(0, bandY, W, bandH);
-      ctx.save(); ctx.strokeStyle = 'rgba(255,217,138,0.6)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, bandY); ctx.lineTo(W, bandY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, bandY + bandH); ctx.lineTo(W, bandY + bandH); ctx.stroke(); ctx.restore();
+      const photo = stopPhotos[c.id];
+      if (photo) {
+        const pa = photo.naturalWidth / photo.naturalHeight, fa = W / H;
+        let dw, dh;
+        if (pa > fa) { dh = H; dw = dh * pa; } else { dw = W; dh = dw / pa; }
+        ctx.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(0,0,0,0.54)'; ctx.fillRect(0, 0, W, H);
+        const vig = ctx.createRadialGradient(W / 2, H * 0.42, 80, W / 2, H * 0.42, H * 0.72);
+        vig.addColorStop(0, 'rgba(2,13,6,0)'); vig.addColorStop(1, 'rgba(2,13,6,0.85)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+      }
+      const ramp = ctx.createLinearGradient(0, H * 0.40, 0, H);
+      ramp.addColorStop(0, 'rgba(2,13,6,0)'); ramp.addColorStop(0.55, 'rgba(2,13,6,0.82)'); ramp.addColorStop(1, 'rgba(2,13,6,0.97)');
+      ctx.fillStyle = ramp; ctx.fillRect(0, H * 0.40, W, H * 0.60);
+      const topRamp = ctx.createLinearGradient(0, 0, 0, 220);
+      topRamp.addColorStop(0, 'rgba(0,0,0,0.70)'); topRamp.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topRamp; ctx.fillRect(0, 0, W, 220);
+
+      // The spaced label, drawn a character at a time to match the server port exactly.
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(168,196,178,0.75)'; ctx.font = '700 22px "DM Sans", sans-serif';
+      let lx = 54;
+      for (const ch of `STOP ${i + 1} OF ${clips.length}`) { ctx.fillText(ch, lx, 74); lx += ctx.measureText(ch).width + 6; }
+      ctx.fillStyle = 'rgba(168,196,178,0.4)'; ctx.font = '400 20px "DM Sans", sans-serif';
+      ctx.fillText('\u{1F3AC} Wildest Dreams', 54, 108);
+
+      // Progress pips, the same shape as ZooSnooz's.
+      const pr = 7, gap = 26, py = H - 82, spread = (clips.length - 1) * gap;
+      for (let k = 0; k < clips.length; k++) {
+        const dx = W / 2 - spread / 2 + k * gap;
+        ctx.beginPath();
+        if (k === i) {
+          ctx.fillStyle = '#4ADE80'; ctx.arc(dx, py, pr, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.strokeStyle = 'rgba(74,222,128,0.45)'; ctx.lineWidth = 2;
+          ctx.arc(dx, py, pr + 7, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = k < i ? 'rgba(74,222,128,0.45)' : 'rgba(168,196,178,0.22)';
+          ctx.arc(dx, py, pr - 2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // ⚠️ The text sits LOW, on ZooSnooz's baselines, not centred on the frame. ZooSnooz has
+      //    a badge at H*0.54 holding its lower third together; WD has no badges, so centring
+      //    the words left the bottom 40% as empty gradient beneath them. The caption is the
+      //    hero here — it is what the student chose — with the animal name small above it.
       ctx.textAlign = 'center';
+      const nameY = H * 0.54 + 110;
       ctx.fillStyle = '#FFD98A'; ctx.font = '400 30px "DM Sans", sans-serif';
-      ctx.fillText((c.name || '').toUpperCase(), W / 2, H / 2 - 110);
+      ctx.fillText((c.name || '').toUpperCase(), W / 2, nameY);
       if (capText) {
         ctx.fillStyle = '#FFFFFF'; ctx.font = `bold ${finalTitleSize}px "Taronga Headline", sans-serif`;
-        ctx.fillText(capText, W / 2, H / 2 + 20);
+        ctx.fillText(capText, W / 2, nameY + 78);
+        // The rule beneath, where ZooSnooz puts the one under its animal name.
+        const ruleY = nameY + 118;
+        ctx.save(); ctx.strokeStyle = 'rgba(168,196,178,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(W / 2 - 44, ruleY); ctx.lineTo(W / 2 + 44, ruleY); ctx.stroke(); ctx.restore();
       }
       ctx.textAlign = 'left';
     }, 2400);
@@ -394,7 +459,12 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
     const src = clipURLs[c.id];
     if (!src) continue;
 
-    const topH = 80, botH = 180, vidY = topH, vidH = H - topH - botH, botY = topH + vidH;
+    // ⚠️⚠️ THE FOOTAGE IS THE WHOLE FRAME NOW, AND THE BANDS ARE SCRIMS OVER IT — the ZooSnooz
+    //    look, ported 2026-11-29. It used to letterbox the video between two solid bands
+    //    (topH 80, botH 180), so a portrait clip sat in a 720x1020 window with dead colour
+    //    above and below. 🚫 `vidY` and `vidH` are gone on purpose: there is no video band.
+    // ⚠️ TOP and BOT match functions/film/cards.js so the two modes frame a clip identically.
+    const TOP = 80, BOT = 260, BOTY = H - BOT;
     const dStr = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
 
     await new Promise(resolve => {
@@ -533,11 +603,12 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
             return;
           }
           const vW = videoEl.videoWidth, vH2 = videoEl.videoHeight;
-          const tgtA = W / vidH, srcA = vW / vH2;
+          // Cover the WHOLE frame, not a band inside it.
+          const tgtA = W / H, srcA = vW / vH2;
           let sx, sy, sw, sh;
           if (srcA > tgtA) { sh = vH2; sw = sh * tgtA; sx = (vW - sw) / 2; sy = 0; }
           else { sw = vW; sh = sw / tgtA; sx = 0; sy = (vH2 - sh) / 2; }
-          ctx.drawImage(videoEl, sx, sy, sw, sh, 0, vidY, W, vidH);
+          ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, W, H);
           drawn++;
         } catch (e) {
           // 🚫 NEVER DEBUG THIS PIPELINE THROUGH AN EMPTY CATCH. This read
@@ -549,20 +620,25 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
           }
         }
 
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, topH);
-        ctx.fillStyle = 'rgba(246,232,210,0.88)'; ctx.font = '600 22px "DM Sans", sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('Taronga Zoo Sydney', 24, topH / 2 + 8);
-        ctx.fillStyle = 'rgba(246,232,210,0.45)'; ctx.font = '400 20px "DM Sans", sans-serif'; ctx.textAlign = 'right';
-        ctx.fillText(dStr, W - 24, topH / 2 + 8);
+        // ── The frame over the footage: two gradient scrims, no solid bars ──
+        const topScrim = ctx.createLinearGradient(0, 0, 0, TOP + 70);
+        topScrim.addColorStop(0, 'rgba(0,0,0,0.72)'); topScrim.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = topScrim; ctx.fillRect(0, 0, W, TOP + 70);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '600 22px "DM Sans", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('Taronga Zoo Sydney', 24, TOP / 2 + 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.48)'; ctx.font = '400 20px "DM Sans", sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(dStr, W - 24, TOP / 2 + 8);
 
-        ctx.fillStyle = 'rgba(8,30,20,0.97)'; ctx.fillRect(0, botY, W, botH);
-        ctx.strokeStyle = 'rgba(255,217,138,0.35)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, botY); ctx.lineTo(W, botY); ctx.stroke();
+        const capScrim = ctx.createLinearGradient(0, BOTY - 90, 0, H);
+        capScrim.addColorStop(0, 'rgba(2,8,5,0)');
+        capScrim.addColorStop(0.42, 'rgba(2,8,5,0.80)');
+        capScrim.addColorStop(1, 'rgba(2,8,5,0.95)');
+        ctx.fillStyle = capScrim; ctx.fillRect(0, BOTY - 90, W, H - BOTY + 90);
         ctx.textAlign = 'left';
         // Lower third: the animal, then the student's caption as an open caption. Shrunk to fit
         // rather than wrapped — the band is a fixed height and a wrapped line would overflow it.
         ctx.fillStyle = '#FFD98A'; ctx.font = '600 20px "DM Sans", sans-serif';
-        ctx.fillText((c.name || '').toUpperCase(), 24, botY + 40);
+        ctx.fillText((c.name || '').toUpperCase(), 24, BOTY + 55);
         const lowerCap = captions[c.id] || '';
         if (lowerCap) {
           let ls = 40;
@@ -571,12 +647,12 @@ export async function buildWildestDreamsFilm({ stops, clipURLs, studentName, cap
             ls -= 2; ctx.font = `bold ${ls}px "Taronga Headline", sans-serif`;
           }
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(lowerCap, 24, botY + 90);
+          ctx.fillText(lowerCap, 24, BOTY + 105);
         }
         if (logoImg) {
-          const lH = 46, lW = logoImg.naturalWidth ? Math.round(logoImg.naturalWidth * (lH / logoImg.naturalHeight)) : lH;
+          const lH = 55, lW = logoImg.naturalWidth ? Math.round(logoImg.naturalWidth * (lH / logoImg.naturalHeight)) : lH;
           ctx.save(); ctx.filter = 'brightness(0) invert(1)'; ctx.globalAlpha = 0.75;
-          ctx.drawImage(logoImg, W - lW - 24, botY + 34, lW, lH); ctx.restore();
+          ctx.drawImage(logoImg, W - lW - 24, BOTY + 30, lW, lH); ctx.restore();
         }
       }
 
