@@ -8,12 +8,16 @@
 # Run from the repo root:   bash scripts/generate-wd-voice.sh
 # Output:                   public/voice/{key}.m4a
 #
-# ⚠️ THE VOICE HERE IS macOS "Karen" (en-AU), which is a PLACEHOLDER. It exists so the feature
-#    works today. Apple's system voices are licensed for use ON a Mac, not for redistribution
-#    inside a product, so before this ships publicly it should be replaced with either a real
-#    recorded human voice or a voice you hold a licence for. Replacing it means dropping files
-#    with the same names into public/voice/ — no code changes at all. Keys are listed below and
-#    must match the `voice:` values in src/modes/wildest-dreams/content.js.
+# ⚠️⚠️ THE LIVE CLIPS ARE NO LONGER MADE BY THIS SCRIPT. Cameron recorded all 22 himself on
+#    2026-11-30, so public/voice is a real human voice and the licensing problem below is
+#    closed. 🚫 Do NOT run this script against public/voice again — it would overwrite his
+#    recordings with macOS "Karen" and put the licence breach back.
+#    To re-record: open http://localhost:5173/wd-recorder, then bash scripts/finish-wd-voice.sh.
+#
+# (Historical) The voice here is macOS "Karen" (en-AU), which was a PLACEHOLDER. Apple's system
+#    voices are licensed for use ON a Mac, not for redistribution inside a product. Kept for the
+#    key list and the exact lines, which must match the `voice:` values in
+#    src/modes/wildest-dreams/content.js.
 #
 # To record a human instead: read each line below, save as {key}.m4a in public/voice/, done.
 # Short, warm, unhurried. Leave a beat of silence at the start and end of each.

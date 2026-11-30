@@ -35,10 +35,13 @@ fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 echo "Converting ${#KEYS[@]} takes…"
 for k in "${KEYS[@]}"; do
-  # silenceremove top and tail, then loudnorm. Mono 48k AAC: speech, heard on a phone speaker.
+  # silenceremove top and tail, then loudnorm. Mono 48kHz 48kbps AAC: speech, heard on a phone
+  # speaker outdoors. ⚠️ `-ar` is pinned because the browser records at whatever the microphone
+  # runs at — a 96kHz interface produced 96kHz clips, which is pointless for speech and makes
+  # the shipped files depend on whose hardware recorded them.
   "$FF" -hide_banner -loglevel error -i "$TAKES/$k.webm" \
     -af "silenceremove=start_periods=1:start_silence=0.08:start_threshold=-45dB:detection=peak,areverse,silenceremove=start_periods=1:start_silence=0.08:start_threshold=-45dB:detection=peak,areverse,loudnorm=I=-16:TP=-1.5:LRA=11" \
-    -ac 1 -c:a aac -b:a 48k "$TMP/$k.m4a"
+    -ar 48000 -ac 1 -c:a aac -b:a 48k "$TMP/$k.m4a"
   [ -s "$TMP/$k.m4a" ] || { echo "✗ $k produced an empty file — re-record it."; exit 1; }
 done
 
