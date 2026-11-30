@@ -1,0 +1,44 @@
+WILDEST DREAMS — VOICE RECORDING SCRIPT
+=======================================
+22 lines. Read them straight through, IN THIS ORDER.
+
+How to record
+  · Quiet room. Phone voice memo or QuickTime is fine; hold it a hand-span away.
+  · Leave about ONE SECOND of silence between each line. That silence is what
+    splits the file, so make the pauses obvious and do not fill them with "um".
+  · Warm and unhurried, as if talking to one student beside you. These are heard
+    by students who may not read, often outdoors, on a phone speaker.
+  · A mistake is fine: pause, then say the WHOLE line again, and tell me which
+    one you repeated. Do not try to edit it yourself.
+  · Start recording, wait two seconds, then begin.
+
+Then:  bash scripts/split-wd-voice.sh <your recording>
+
+ANIMALS  (said when a student taps that animal)
+   1.  Koala
+   2.  Kangaroo
+   3.  Giraffe
+   4.  Chimpanzee
+   5.  Lion
+   6.  Gorilla
+   7.  Rhino
+   8.  Tiger
+
+WHAT TO FILM  (said when a student taps a prompt)
+   9.  What I like
+  10.  What I see
+  11.  What I hear
+  12.  What I notice
+  13.  How I feel
+  14.  Something else
+
+SOUNDBOARD  (the student taps these to SAY them — this is their voice,
+             so say each one the way the student would mean it)
+  15.  Happy
+  16.  Excited
+  17.  Wow
+  18.  Look at that
+  19.  My favourite
+  20.  Amazing
+  21.  Calm
+  22.  Funny
