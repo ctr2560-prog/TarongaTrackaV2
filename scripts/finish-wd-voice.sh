@@ -18,22 +18,34 @@ OUT="public/voice"
 FF="$(command -v ffmpeg || echo /opt/homebrew/bin/ffmpeg)"
 [ -x "$FF" ] || { echo "ffmpeg not found. brew install ffmpeg"; exit 1; }
 
-KEYS=(animal-koala animal-kangaroo animal-giraffe animal-chimpanzee animal-lion animal-gorilla
-      animal-rhino animal-tiger
-      focus-like focus-see focus-hear focus-notice focus-feel focus-other
-      word-happy word-excited word-wow word-look word-fav word-amazing word-calm word-funny)
+# ⚠️ The keys come from the app's own data, never a list kept here — a second copy drifts the
+#    first time a line changes. Pass a pack: wd (Wildest Dreams) or chrome (the app voice).
+PACK="${PACK:-${2:-chrome}}"
+KEYS=($(node -e "
+const p='$PACK';
+(async () => {
+  if (p === 'wd') {
+    const m = await import('./src/modes/wildest-dreams/content.js');
+    console.log(m.WD_VOICE_SCRIPT.map(l => l[0]).join(' '));
+  } else {
+    const m = await import('./src/data/voiceChrome.js');
+    console.log(m.VOICE_KEYS.join(' '));
+  }
+})();
+" 2>/dev/null))
+[ ${#KEYS[@]} -gt 0 ] || { echo "Could not read the '$PACK' key list from the app data."; exit 1; }
 
 missing=()
 for k in "${KEYS[@]}"; do [ -s "$TAKES/$k.webm" ] || missing+=("$k"); done
 if [ ${#missing[@]} -gt 0 ]; then
   echo "✗ ${#missing[@]} of ${#KEYS[@]} still to record:"
   printf '    %s\n' "${missing[@]}"
-  echo "  Open http://localhost:5173/wd-recorder and finish those, then run this again."
+  echo "  Open http://localhost:5173/wd-recorder?pack=$PACK and finish those, then run this again."
   exit 1
 fi
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-echo "Converting ${#KEYS[@]} takes…"
+echo "Converting ${#KEYS[@]} takes from the '$PACK' pack…"
 for k in "${KEYS[@]}"; do
   # silenceremove top and tail, then loudnorm. Mono 48kHz 48kbps AAC: speech, heard on a phone
   # speaker outdoors. ⚠️ `-ar` is pinned because the browser records at whatever the microphone

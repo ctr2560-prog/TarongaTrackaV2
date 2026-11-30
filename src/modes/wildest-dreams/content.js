@@ -233,3 +233,13 @@ export const WD_OUTCOMES_NOTE = {
   primary: 'NESA publishes no Science Life Skills outcomes for K-6. Primary students in support units work towards these Science and Technology K-6 outcomes with adjustments, which is what Wildest Dreams is designed to allow.',
   secondary: 'The Years 7-10 Life Skills outcomes are one set across Stage 4 and Stage 5, so this list is the same for both.',
 };
+
+// The 22 recorded lines, as data. ⚠️ The RECORDER PAGE reads this, so the script somebody reads
+// aloud and the clips the app asks for cannot drift apart. The `voice:` values above are the
+// same keys. 🚫 Change a key here and the matching file in public/voice must be re-recorded.
+export const WD_VOICE_SCRIPT = [
+  ...WD_STOPS.map(s => [s.voice, s.name, 'ANIMALS', 'Said when a student taps this animal.']),
+  ...WD_FOCUS.map(f => [f.voice, f.label, 'WHAT TO FILM', 'A choice offered to the student. Warm, inviting.']),
+  ...WD_SOUNDBOARD.map(w => [w.voice, w.say || w.label, 'SOUNDBOARD \u2014 THE STUDENT\u2019S OWN VOICE',
+      'They tap this to SAY it. Say it as they would mean it, not as a label.']),
+];

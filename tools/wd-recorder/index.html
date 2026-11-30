@@ -31,7 +31,7 @@ footer{border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:6px;f
 kbd{background:#eee;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:inherit;font-size:.85em}
 </style></head><body>
 <header>
-  <h1>Wildest&nbsp;Dreams voice</h1>
+  <h1 id="packname">Voice recording</h1>
   <div class="bar"><i id="bar"></i></div>
   <span class="count" id="count">0 of 22</span>
 </header>
@@ -50,32 +50,22 @@ kbd{background:#eee;border:1px solid var(--line);border-radius:5px;padding:1px 6
 </main>
 <footer id="pips"></footer>
 <script type="module">
-const LINES=[
- ['animal-koala','Koala','ANIMALS','Said when a student taps this animal.'],
- ['animal-kangaroo','Kangaroo','ANIMALS','Said when a student taps this animal.'],
- ['animal-giraffe','Giraffe','ANIMALS','Said when a student taps this animal.'],
- ['animal-chimpanzee','Chimpanzee','ANIMALS','Said when a student taps this animal.'],
- ['animal-lion','Lion','ANIMALS','Said when a student taps this animal.'],
- ['animal-gorilla','Gorilla','ANIMALS','Said when a student taps this animal.'],
- ['animal-rhino','Rhino','ANIMALS','Said when a student taps this animal.'],
- ['animal-tiger','Tiger','ANIMALS','Said when a student taps this animal.'],
- ['focus-like','What I like','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['focus-see','What I see','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['focus-hear','What I hear','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['focus-notice','What I notice','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['focus-feel','How I feel','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['focus-other','Something else','WHAT TO FILM','A choice offered to the student. Warm, inviting.'],
- ['word-happy','Happy','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-excited','Excited','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-wow','Wow','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-look','Look at that','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-fav','My favourite','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-amazing','Amazing','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-calm','Calm','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
- ['word-funny','Funny','SOUNDBOARD — THE STUDENT’S OWN VOICE','They tap this to SAY it. Say it as they would mean it, not as a label.'],
-];
+// ⚠️ The lines come from the app's own data, never a copy kept here — a copy drifts the
+// first time a word changes and you record something the app will never ask for.
+const WD_PACK = (await import('/src/modes/wildest-dreams/content.js')).WD_VOICE_SCRIPT;
+const CHROME  = (await import('/src/data/voiceChrome.js')).VOICE_CHROME;
+const PACKS = {
+  wd:     { name: 'Wildest Dreams', lines: WD_PACK },
+  chrome: { name: 'App voice', lines: CHROME.flatMap(g => g.items.map(i =>
+              [i.key, i.text, g.group.toUpperCase(), 'Read aloud to a student on this screen.'])) },
+};
+const pack = new URLSearchParams(location.search).get('pack') || 'chrome';
+const LINES = (PACKS[pack] || PACKS.chrome).lines;
+document.title = (PACKS[pack] || PACKS.chrome).name + ' — voice recording';
 const $=id=>document.getElementById(id);
 let i=0, done=new Set(), stream=null, rec=null, chunks=[], recording=false;
+// ⚠️ Count only the keys in THIS pack — `done` holds every take on disk, both packs.
+const made=()=>LINES.reduce((n,[k])=>n+(done.has(k)?1:0),0);
 
 try{ const r=await fetch('/wd-recorder/status'); (await r.json()).done.forEach(k=>done.add(k)); }catch{}
 
@@ -86,8 +76,8 @@ function render(){
   const [key,text,group,hint]=LINES[i];
   $('group').textContent=`${group} · ${i+1} of ${LINES.length}`;
   $('line').textContent=text; $('hint').textContent=hint;
-  $('count').textContent=`${done.size} of ${LINES.length}`;
-  $('bar').style.width=(done.size/LINES.length*100)+'%';
+  $('count').textContent=`${made()} of ${LINES.length}`;
+  $('bar').style.width=(made()/LINES.length*100)+'%';
   $('state').className='state'; $('state').textContent = done.has(key)?'Saved ✓':'';
   if(done.has(key)) $('state').classList.add('saved');
   $('play').hidden=true; $('play').removeAttribute('src');
@@ -95,7 +85,7 @@ function render(){
   $('go').className='primary'; $('prev').disabled=i===0;
   $('next').textContent = i===LINES.length-1?'Finish':'Skip →';
   pips.forEach((p,n)=>{ p.classList.toggle('done',done.has(LINES[n][0])); p.classList.toggle('now',n===i); });
-  if(done.size===LINES.length){ $('hint').innerHTML='<span class="done-msg">All 22 recorded. Now run <kbd>bash scripts/finish-wd-voice.sh</kbd></span>'; }
+  if(made()===LINES.length){ $('hint').innerHTML='<span class="done-msg">All 22 recorded. Now run <kbd>bash scripts/finish-wd-voice.sh</kbd></span>'; }
 }
 async function mic(){ if(stream) return stream;
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
@@ -116,10 +106,10 @@ async function start(){
       $('play').src=URL.createObjectURL(blob); $('play').hidden=false;
       $('state').textContent='Saved ✓'; $('state').className='state saved';
       $('go').textContent='● Record again';
-      $('count').textContent=`${done.size} of ${LINES.length}`;
-      $('bar').style.width=(done.size/LINES.length*100)+'%';
+      $('count').textContent=`${made()} of ${LINES.length}`;
+      $('bar').style.width=(made()/LINES.length*100)+'%';
       pips.forEach((p,n)=>p.classList.toggle('done',done.has(LINES[n][0])));
-      if(done.size===LINES.length) $('hint').innerHTML='<span class="done-msg">All 22 recorded. Now run <kbd>bash scripts/finish-wd-voice.sh</kbd></span>';
+      if(made()===LINES.length) $('hint').innerHTML='<span class="done-msg">All 22 recorded. Now run <kbd>bash scripts/finish-wd-voice.sh</kbd></span>';
     }catch(e){ $('state').textContent='Could not save: '+e.message; }
   };
   rec.start(); $('go').textContent='■ Stop'; $('go').className='danger';
@@ -134,5 +124,6 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowRight'&&!recording){ $('next').click(); }
   if(e.code==='ArrowLeft'&&!recording){ $('prev').click(); }
 });
+$('packname').textContent = (PACKS[pack] || PACKS.chrome).name;
 render();
 </script></body></html>
