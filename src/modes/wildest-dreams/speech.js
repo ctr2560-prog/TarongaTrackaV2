@@ -190,11 +190,21 @@ export function stopVoiceClip() {
 // own doing, not a broken clip. The first version treated every rejection as "no clip here" and
 // spoke the word through the synthesiser as well, so a student tapping two buttons in a row heard
 // the recorded voice AND a synthesised one talking over each other.
+// ⚠️⚠️ `name` MAY BE A LIST, played back to back. That is what lets "Watch the Koala" be the
+//    fixed clip plus the animal's own one, instead of a recording per animal — add a ninth
+//    animal and the narration still works with nothing re-recorded.
+// ⚠️ A failure ANYWHERE in the list falls back to the synthesiser for the WHOLE line. Half a
+//    sentence in a human voice and half in a robot is worse than one consistent robot.
 function playVoiceClip(name, onFail) {
+  const queue = Array.isArray(name) ? name.slice() : [name];
   try {
     if (!voiceEl) voiceEl = new Audio();
     const token = ++voiceToken;
-    const done = () => { if (token === voiceToken) { clipPlaying = false; flush(); } };
+    const done = () => {
+      if (token !== voiceToken) return;
+      if (queue.length) { playNext(); return; }   // more of this line to go
+      clipPlaying = false; flush();
+    };
     const fail = (e) => {
       if (token !== voiceToken) return;     // superseded by a later tap
       clipPlaying = false;
@@ -202,14 +212,18 @@ function playVoiceClip(name, onFail) {
       onFail?.();
       flush();
     };
+    const playNext = () => {
+      const next = queue.shift();
+      voiceEl.src = `/voice/${next}.m4a`;
+      voiceEl.currentTime = 0;
+      const p = voiceEl.play();
+      if (p?.catch) p.catch(fail);
+    };
     voiceEl.pause();
     voiceEl.onerror = () => fail();         // no argument: a real load/decode failure
     voiceEl.onended = done;
-    voiceEl.src = `/voice/${name}.m4a`;
-    voiceEl.currentTime = 0;
     clipPlaying = true;
-    const p = voiceEl.play();
-    if (p?.catch) p.catch(fail);
+    playNext();
     return true;
   } catch { clipPlaying = false; return false; }
 }
@@ -281,11 +295,12 @@ let lastSpoken = { text: '', at: 0 };
 // `force`  — speak even when the read-aloud toggle is off (the soundboard: an explicit request).
 // `auto`   — incidental narration of a screen; skipped until the student has tapped something.
 // `clip`   — key of a recorded clip to use instead of the synthesiser, when one exists.
+//            May be an ARRAY of keys, played in order as one line.
 export function speak(text, { force = false, auto = false, clip = null, queued = false } = {}) {
   if (!text) return;
   if (!force && !readAloudOn()) return;
   const s = synth();
-  if (!s && !clip) return;
+  if (!s && !(Array.isArray(clip) ? clip.length : clip)) return;
   if (auto && !gestureSeen) return;
   gestureSeen = true;                     // a non-auto call is itself a gesture
 
@@ -304,7 +319,8 @@ export function speak(text, { force = false, auto = false, clip = null, queued =
   lastSpoken = { text, at: Date.now() };
 
   // Recorded voice first. It only falls through to the synthesiser if the file is missing.
-  if (clip && playVoiceClip(clip, () => { if (s) ttsSpeak(s, text); })) return;
+  const hasClip = Array.isArray(clip) ? clip.length > 0 : !!clip;
+  if (hasClip && playVoiceClip(clip, () => { if (s) ttsSpeak(s, text); })) return;
   if (!s) return;
 
   ttsSpeak(s, text);

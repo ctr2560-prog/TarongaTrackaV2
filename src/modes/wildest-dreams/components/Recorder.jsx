@@ -14,6 +14,17 @@ import { speak } from '../speech';
 //   • Recording is a single large button, not a press-and-hold — holding is hard with a stylus,
 //     a tremor, or someone else's hand.
 //   • Nothing is discarded automatically. "Record again" replaces only when they choose it.
+// Which recording goes with which message. ⚠️ Keyed on the exact string: change a message and
+// it falls back to the synthesiser rather than playing the wrong line. scripts/check-voice.mjs
+// will not catch that, so change both together.
+const ERR_CLIP = {
+  'The camera is not available. You can skip this one.': 'wd-err-nocam',
+  'The camera is not ready. Give it a moment, then try again.': 'wd-err-notready',
+  'Nothing was recorded. Try again, or skip this one.': 'wd-err-empty',
+  'That did not record. Try again, or skip this one.': 'wd-err-failed',
+  'Recording is not supported on this device.': 'wd-err-nosupport',
+};
+
 export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null }) {
   const [phase, setPhase]   = useState('ready');   // ready | recording | review
   const [clip,  setClip]    = useState(null);      // { blob, url, fileExt, contentType }
@@ -71,7 +82,10 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   // ⚠️ Errors were the ONE thing read-aloud never covered — the exact moment a student who
   // cannot read most needs telling what happened. Respects the read-aloud toggle like every
   // other spoken line, so an adult who turned it off is not overridden.
-  useEffect(() => { if (error) speak(error); }, [error]);
+  // ⚠️ Errors were the ONE thing the recorded voice never covered, and they are the moment a
+  //    student most needs a calm human voice rather than a robot. The clip is looked up from
+  //    the message, so a message with no recording still gets read by the synthesiser.
+  useEffect(() => { if (error) speak(error, { clip: ERR_CLIP[error] || null }); }, [error]);
 
   const begin = () => {
     // A stream whose tracks have ended records nothing and fails silently at the far end, so

@@ -14,7 +14,12 @@ import { readdirSync } from 'node:fs';
 import { VOICE_KEYS } from '../src/data/voiceChrome.js';
 import { WD_VOICE_SCRIPT } from '../src/modes/wildest-dreams/content.js';
 
-const expected = new Set([...VOICE_KEYS, ...WD_VOICE_SCRIPT.map(l => l[0])]);
+// Which pack a key belongs to, so a missing one names the page that records it.
+const PACK = new Map([
+  ...VOICE_KEYS.map(k => [k, 'chrome']),
+  ...WD_VOICE_SCRIPT.map(l => [l[0], 'wd']),
+]);
+const expected = new Set(PACK.keys());
 const onDisk = new Set(
   readdirSync('public/voice').filter(f => f.endsWith('.m4a')).map(f => f.slice(0, -4)),
 );
@@ -25,14 +30,15 @@ const orphan  = [...onDisk].filter(k => !expected.has(k));
 console.log(`${expected.size} keys · ${onDisk.size} clips`);
 if (missing.length) {
   console.error(`\n✗ ${missing.length} key(s) the app asks for with no clip — it will be SILENT on these:`);
-  missing.forEach(k => console.error(`    ${k}`));
+  missing.forEach(k => console.error(`    ${k}   (pack=${PACK.get(k)})`));
 }
 if (orphan.length) {
   console.error(`\n✗ ${orphan.length} clip(s) nothing asks for — a key was renamed or a line removed:`);
   orphan.forEach(k => console.error(`    ${k}`));
 }
 if (missing.length || orphan.length) {
-  console.error('\nRe-record with:  npm run dev  →  http://localhost:5173/wd-recorder?pack=chrome');
+  const packs = [...new Set(missing.map(k => PACK.get(k)))];
+  packs.forEach(p => console.error(`\nRecord them:  http://localhost:5173/wd-recorder?pack=${p}   then  PACK=${p} bash scripts/finish-wd-voice.sh`));
   process.exit(1);
 }
 console.log('✓ every key has a clip, and every clip has a key');

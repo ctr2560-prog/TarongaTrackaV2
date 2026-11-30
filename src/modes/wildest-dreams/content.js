@@ -234,6 +234,44 @@ export const WD_OUTCOMES_NOTE = {
   secondary: 'The Years 7-10 Life Skills outcomes are one set across Stage 4 and Stage 5, so this list is the same for both.',
 };
 
+// The screens' own narration, recorded. ⚠️ Until 2026-11-30 only the things a student TAPS had
+// a clip; every heading and lead was read by the device synthesiser, so a student heard a warm
+// human voice for "Koala" and a robot for "Watch the Koala. Take your time."
+//
+// ⚠️⚠️ "Watch the Koala" IS TWO CLIPS, not eleven recordings. `wd-watch` is the fixed half and
+//    the animal's own clip follows it, so adding a ninth animal needs no new narration line.
+//    speak() takes an array for exactly this. 🚫 Do not record "Watch the Koala" as one line.
+//
+// ⚠️ What stays synthesised, deliberately: anything with a number or a student's own words in
+//    it, like "You have filmed 3." A recording cannot carry those.
+export const WD_SCREEN_VOICE = [
+  { key: 'wd-welcome',  text: 'Wildest Dreams. Make your own animal film.', group: 'SCREENS',
+    hint: 'The first thing a student hears. Unhurried.' },
+  { key: 'wd-pick',     text: 'Pick an animal', group: 'SCREENS', hint: 'An invitation, not an instruction.' },
+  { key: 'wd-watch',    text: 'Watch the', group: 'SCREENS',
+    hint: 'The animal name is played straight after this, so leave it hanging: "Watch the…"' },
+  { key: 'wd-watch-lead', text: 'Take your time.', group: 'SCREENS', hint: 'Gentle. There is no timer and this says so.' },
+  { key: 'wd-choose',   text: 'What do you want to show?', group: 'SCREENS', hint: 'A real question. Curious.' },
+  { key: 'wd-film',     text: 'Your turn', group: 'SCREENS', hint: 'Encouraging. The camera is about to open.' },
+  { key: 'wd-making',   text: 'Making your film. This takes about a minute. Keep this screen open.',
+    group: 'SCREENS', hint: 'Calm and clear: they must not walk away from this screen.' },
+  { key: 'wd-done',     text: 'My Wildest Dreams. Here is your film.', group: 'SCREENS', hint: 'Warm. This is the payoff.' },
+  { key: 'wd-nofilm',   text: 'Your film could not be made this time. Every clip is saved.',
+    group: 'SCREENS', hint: 'Reassuring, never alarmed. Nothing of theirs is lost.' },
+  { key: 'wd-leave',    text: 'Leave Wildest Dreams? Your films are saved.', group: 'SCREENS', hint: 'Matter of fact.' },
+
+  { key: 'wd-err-nocam',  text: 'The camera is not available. You can skip this one.',
+    group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
+  { key: 'wd-err-notready', text: 'The camera is not ready. Give it a moment, then try again.',
+    group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
+  { key: 'wd-err-empty',  text: 'Nothing was recorded. Try again, or skip this one.',
+    group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
+  { key: 'wd-err-failed', text: 'That did not record. Try again, or skip this one.',
+    group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
+  { key: 'wd-err-nosupport', text: 'Recording is not supported on this device.',
+    group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
+];
+
 // The 22 recorded lines, as data. ⚠️ The RECORDER PAGE reads this, so the script somebody reads
 // aloud and the clips the app asks for cannot drift apart. The `voice:` values above are the
 // same keys. 🚫 Change a key here and the matching file in public/voice must be re-recorded.
@@ -242,4 +280,6 @@ export const WD_VOICE_SCRIPT = [
   ...WD_FOCUS.map(f => [f.voice, f.label, 'WHAT TO FILM', 'A choice offered to the student. Warm, inviting.']),
   ...WD_SOUNDBOARD.map(w => [w.voice, w.say || w.label, 'SOUNDBOARD \u2014 THE STUDENT\u2019S OWN VOICE',
       'They tap this to SAY it. Say it as they would mean it, not as a label.']),
+  ...WD_SCREEN_VOICE.map(v => [v.key, v.text, v.group, v.hint]),
 ];
+

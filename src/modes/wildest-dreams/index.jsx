@@ -247,7 +247,7 @@ export default function WildestDreamsScreen() {
 
   if (phase === 'leaving') {
     return (
-      <Shell title="Leave Wildest Dreams?" lead="Your films are saved.">
+      <Shell title="Leave Wildest Dreams?" lead="Your films are saved." clip="wd-leave">
         <button className="wd-btn wd-btn-quiet" onClick={() => setPhase('stops')}
                 style={{ marginBottom:'0.75rem' }}>
           ← No, keep filming
@@ -262,7 +262,7 @@ export default function WildestDreamsScreen() {
   // ── Welcome ──────────────────────────────────────────────────────────────
   if (phase === 'welcome') {
     return (
-      <Shell title={WD_COPY.welcomeTitle} lead={WD_COPY.welcomeLead}>
+      <Shell title={WD_COPY.welcomeTitle} lead={WD_COPY.welcomeLead} clip="wd-welcome">
         <div style={{ display:'flex', flexDirection:'column', gap:'1rem', margin:'0.5rem 0 1.75rem' }}>
           {WD_COPY.welcomeSteps.map((s, i) => (
             <div key={i} style={{ display:'flex', alignItems:'center', gap:'1rem' }}>
@@ -280,7 +280,8 @@ export default function WildestDreamsScreen() {
   // ── Stop picker ──────────────────────────────────────────────────────────
   if (phase === 'stops') {
     return (
-      <Shell title={WD_COPY.pickStop} lead={filmedCount ? `You have filmed ${filmedCount}.` : null}>
+      <Shell title={WD_COPY.pickStop} lead={filmedCount ? `You have filmed ${filmedCount}.` : null}
+             clip={filmedCount ? null : 'wd-pick'}>
         {WD_STOPS.map(s => {
           const done = !!clips[s.id];
           return (
@@ -319,6 +320,7 @@ export default function WildestDreamsScreen() {
   if (phase === 'watch' && stop) {
     return (
       <Shell title={`${WD_COPY.watchTitle} ${stop.name}`} lead={WD_COPY.watchLead}
+             clip={['wd-watch', stop.voice, 'wd-watch-lead']}
              onBack={() => setPhase('stops')} backLabel="Animals" progress={progress}>
         <img src={stop.image} alt={stop.name}
              style={{ width:'100%', borderRadius:20, marginBottom:'1rem', display:'block' }} />
@@ -343,7 +345,7 @@ export default function WildestDreamsScreen() {
   // ── Choose ───────────────────────────────────────────────────────────────
   if (phase === 'choose' && stop) {
     return (
-      <Shell title={WD_COPY.chooseTitle} onBack={() => setPhase('watch')} backLabel={stop.name}
+      <Shell title={WD_COPY.chooseTitle} clip="wd-choose" onBack={() => setPhase('watch')} backLabel={stop.name}
              progress={progress}>
         <div className="wd-grid">
           {WD_FOCUS.map(f => (
@@ -366,6 +368,7 @@ export default function WildestDreamsScreen() {
   if (phase === 'film' && stop) {
     return (
       <Shell title={WD_COPY.filmTitle} lead={focus ? focus.label : stop.name}
+             clip={['wd-film', focus ? focus.voice : stop.voice]}
              onBack={() => setPhase('choose')} backLabel="Back" progress={progress}>
         <Recorder
           onKeep={keepClip}
@@ -396,7 +399,7 @@ export default function WildestDreamsScreen() {
   // ── Building ─────────────────────────────────────────────────────────────
   if (phase === 'building') {
     return (
-      <Shell title="Making your film" lead="This takes about a minute. Keep this screen open.">
+      <Shell title="Making your film" lead="This takes about a minute. Keep this screen open." clip="wd-making">
         <div style={{ textAlign:'center', margin:'2rem 0' }}>
           <div style={{ fontSize:'4rem', fontWeight:800, color:'var(--wd-accent)' }} role="status"
                aria-live="polite">{filmPct}%</div>
@@ -412,9 +415,12 @@ export default function WildestDreamsScreen() {
   return (
     // The lead is what gets read aloud, so it must not say "Here is your film" when the stitch
     // failed and there is no film on screen.
+    // ⚠️ `saveNote` is written at runtime and has no recording, so that case keeps the
+    //    synthesiser. Only the two FIXED outcomes carry a clip.
     <Shell title={WD_FILM_TITLE}
            lead={filmURL ? (saveNote || 'Here is your film.')
-                         : 'Your film could not be made this time. Every clip is saved.'}>
+                         : 'Your film could not be made this time. Every clip is saved.'}
+           clip={filmURL ? (saveNote ? null : 'wd-done') : 'wd-nofilm'}>
       {filmURL
         ? <video src={filmURL} controls playsInline
                  style={{ width:'100%', borderRadius:20, background:'#000', marginBottom:'1rem' }} />

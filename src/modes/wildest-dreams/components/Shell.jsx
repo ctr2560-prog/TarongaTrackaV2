@@ -20,7 +20,11 @@ import '../wildestDreams.css';
 //      because the focus is programmatic `:focus-visible` does not fire, so nobody sees a ring
 //      appear on a heading they did not click.
 //   2. READ ALOUD. The title and lead are spoken on arrival when the toggle is on.
-export default function Shell({ title, lead, children, onBack, backLabel = 'Back', progress }) {
+// ⚠️ `clip` is the recorded narration for this screen, a key or a list of keys played in
+//    order. Without it the title and lead fall to the synthesiser — which is what every
+//    screen did until 2026-11-30, so a student heard a human say "Koala" and a robot say
+//    "Watch the Koala. Take your time."
+export default function Shell({ title, lead, children, onBack, backLabel = 'Back', progress, clip = null }) {
   const headingRef = useRef(null);
   const [aloud, setAloud] = useState(readAloudOn);
 
@@ -28,16 +32,22 @@ export default function Shell({ title, lead, children, onBack, backLabel = 'Back
   // every screen change — landing in the same window as the next screen's speak() and wedging the
   // synthesiser, so nothing was read at all. speak() cancels a line that is genuinely still
   // playing anyway, so the cleanup was doing nothing the next call did not already do.
+  // ⚠️⚠️ DEPEND ON THE JOINED KEY, NEVER ON `clip` ITSELF. A caller passes an array literal
+  //    (`['wd-watch', stop.voice, 'wd-watch-lead']`), which is a NEW identity on every render,
+  //    so listing `clip` would re-run this effect every render and the narration would repeat
+  //    over and over. The joined string is stable for the same clips.
+  const clipKey = Array.isArray(clip) ? clip.join('|') : (clip || '');
   useEffect(() => {
     headingRef.current?.focus();
-    speak([title, lead].filter(Boolean).join('. '), { auto: true });
-  }, [title, lead]);
+    speak([title, lead].filter(Boolean).join('. '), { auto: true, clip });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, lead, clipKey]);
 
   const toggleAloud = () => {
     const next = !aloud;
     setAloud(next);
     setReadAloud(next);
-    if (next) speak([title, lead].filter(Boolean).join('. '));
+    if (next) speak([title, lead].filter(Boolean).join('. '), { clip });
   };
 
   return (
