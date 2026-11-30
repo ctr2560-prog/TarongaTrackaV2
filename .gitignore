@@ -29,3 +29,4 @@ functions/.env
 
 # Firebase deploy cache — regenerated on every deploy
 .firebase/
+tools/wd-recorder/takes/
