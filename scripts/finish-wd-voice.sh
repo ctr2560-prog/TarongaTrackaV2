@@ -20,20 +20,15 @@ FF="$(command -v ffmpeg || echo /opt/homebrew/bin/ffmpeg)"
 
 # ⚠️ The keys come from the app's own data, never a list kept here — a second copy drifts the
 #    first time a line changes. Pass a pack: wd (Wildest Dreams) or chrome (the app voice).
+# ⚠️⚠️ vite-node, NOT node. The app's modules import without file extensions, which Vite
+#    resolves and bare node does not. With `node` this printed nothing, and under `set -u` an
+#    empty array aborts the script with NO message at all — it just exited 1 in silence.
 PACK="${PACK:-${2:-chrome}}"
-KEYS=($(node -e "
-const p='$PACK';
-(async () => {
-  if (p === 'wd') {
-    const m = await import('./src/modes/wildest-dreams/content.js');
-    console.log(m.WD_VOICE_SCRIPT.map(l => l[0]).join(' '));
-  } else {
-    const m = await import('./src/data/voiceChrome.js');
-    console.log(m.VOICE_KEYS.join(' '));
-  }
-})();
-" 2>/dev/null))
-[ ${#KEYS[@]} -gt 0 ] || { echo "Could not read the '$PACK' key list from the app data."; exit 1; }
+KEYLIST="$(npx --no-install vite-node scripts/voice-keys.mjs "$PACK" 2>/dev/null | tr -d '\r')"
+[ -n "$KEYLIST" ] || { echo "Could not read the '$PACK' key list from the app data."; exit 1; }
+KEYS=()
+while IFS= read -r k; do [ -n "$k" ] && KEYS+=("$k"); done <<< "$KEYLIST"
+[ ${#KEYS[@]} -gt 0 ] || { echo "No keys in the '$PACK' pack."; exit 1; }
 
 missing=()
 for k in "${KEYS[@]}"; do [ -s "$TAKES/$k.webm" ] || missing+=("$k"); done
