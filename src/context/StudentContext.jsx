@@ -364,9 +364,16 @@ export function StudentProvider({ children }) {
       observation: observation.trim(),
       observationScore,
       timestamp: new Date().toISOString(),
+      // ⚠️⚠️ THE MISSING LINK. `addBadge` has always SAVED gamePoints and totalPoints has
+      //    always ADDED them, but nothing ever put a number in — so every mini-game in Tracka
+      //    Trek was worth exactly zero, and the Buffalo game told students on screen that they
+      //    had earned up to 200. A mission now leaves its score on missionContext and it
+      //    reaches the badge here.
+      // ⚠️ `selectAnimal` clears missionContext, so one animal's score cannot leak to the next.
+      gamePoints: Math.max(0, Math.round(missionContext?.gamePoints || 0)),
     });
     setCurrentScreen('badge');
-  }, [activityCompleted, currentAnimal, classStage, observation, firstAttemptResults, addBadge, setCurrentScreen]);
+  }, [activityCompleted, currentAnimal, classStage, observation, firstAttemptResults, addBadge, setCurrentScreen, missionContext]);
 
   // ── Complete activity ──────────────────────────────────────────────────────
   const completeActivity = useCallback(async (statementOverride) => {

@@ -30,13 +30,25 @@ const GATE_SEQUENCE = [
   0.50,
 ];
 
-const ptsForScore = (s) => s >= 100 ? 200 : s >= 14 ? 100 : s >= 9 ? 80 : s >= 5 ? 60 : s >= 2 ? 40 : 20;
+// ⚠️⚠️ THESE NUMBERS ARE NOW REAL. Until 2026-12-03 this returned 20 to 200 and the result
+//    was shown to the student under a heading reading GAME POINTS — and then thrown away,
+//    because nothing ever wrote it to the badge. A child was told they had earned 200 points
+//    and given none.
+// ⚠️ 30 is the ceiling, against 100 for the writing and 20 for the quiz, so a game is about a
+//    fifth of an animal and the writing stays the main event. 🚫 Do not raise it here alone:
+//    every animal's game has to be worth the same, or the map becomes a points hunt.
+// ⚠️ Scaled, not all-or-nothing: clearing two gates is worth something and clearing a hundred
+//    is worth more, which is what makes a student play it twice.
+export const BFL_MAX_GAME_POINTS = 30;
+const ptsForScore = (s) =>
+  s >= 100 ? 30 : s >= 50 ? 26 : s >= 25 ? 22 : s >= 14 ? 18
+  : s >= 9 ? 14 : s >= 5 ? 10 : s >= 2 ? 6 : s >= 1 ? 3 : 0;
 
 export default function BuffaloMission() {
   const { setCurrentScreen, classStage, classSubject } = useApp();
   const {
     currentAnimal, showResult, setShowResult, isCorrect, setIsCorrect,
-    setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion,
+    setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion, setMissionContext,
   } = useStudent();
 
   const [bflPhase, setBflPhase]               = useState('edu');
@@ -75,11 +87,19 @@ export default function BuffaloMission() {
     setBflPhase('playing');
   }, []);
 
+  // ⚠️⚠️ THIS IS WHERE THE SCORE BECOMES REAL. The game is finished and claimed here, so this
+  //    is the one place it can be banked. It rides on missionContext because the badge is not
+  //    written until the student submits their observation, two screens later.
+  // ⚠️ `bflBest`, not the last run's score: a student who does better on their second go keeps
+  //    the better result, which is the whole reason Play again exists.
+  // 🚫 Do not move this to the badge screen. A student who closes the app after the quiz would
+  //    lose a score they have already been shown.
   const claimAndQuiz = useCallback(() => {
     if (bflRafRef.current) cancelAnimationFrame(bflRafRef.current);
+    setMissionContext(prev => ({ ...(prev || {}), gamePoints: ptsForScore(bflBest) }));
     setBflPhase('edu');
     setBflSchoolQuizReady(true);
-  }, []);
+  }, [bflBest, setMissionContext]);
 
   // Game loop
   useEffect(() => {
@@ -455,7 +475,7 @@ export default function BuffaloMission() {
             <div style={{ width:'48px', height:'2px', background:'rgba(100,220,140,0.6)', borderRadius:'1px', margin:'0.4rem auto 1.6rem' }} />
             <div style={{ background:'rgba(255,255,255,0.08)', border:'1px solid rgba(100,220,140,0.25)', borderRadius:'18px', padding:'1rem 2rem', marginBottom:'1.6rem', textAlign:'center' }}>
               <div style={{ fontSize:'0.7rem', fontWeight:700, color:'rgba(100,220,140,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:'0.3rem' }}>Game Points</div>
-              <div style={{ fontSize:'3rem', fontWeight:800, color:'white', lineHeight:1 }}>200</div>
+              <div style={{ fontSize:'3rem', fontWeight:800, color:'white', lineHeight:1 }}>{ptsForScore(bflBest)}</div>
               <div style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.5)', marginTop:'0.2rem' }}>Now answer the quiz to complete the mission!</div>
             </div>
             <button onClick={claimAndQuiz}
