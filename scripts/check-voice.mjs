@@ -1,8 +1,9 @@
 // check-voice.mjs — every spoken key has a clip, and every clip has a key.
 //
-// ⚠️⚠️ THE FAILURE THIS CATCHES IS SILENT. A recorded line whose wording is edited, or a key
-//    renamed, leaves the app asking for a file that is not there — and the only symptom is
-//    that the app goes quiet on that one line. Nobody notices until a student does.
+// ⚠️⚠️ THE FAILURE THIS CATCHES IS INVISIBLE. A recorded line whose wording is edited, or a
+//    key renamed, leaves the app asking for a file that is not there. It does NOT go quiet —
+//    speak() falls back to the device synthesiser — so the only symptom is one line reverting
+//    to a robot voice among the human ones, which nobody notices until a student hears it.
 //
 //   npx vite-node scripts/check-voice.mjs
 //
@@ -29,7 +30,7 @@ const orphan  = [...onDisk].filter(k => !expected.has(k));
 
 console.log(`${expected.size} keys · ${onDisk.size} clips`);
 if (missing.length) {
-  console.error(`\n✗ ${missing.length} key(s) the app asks for with no clip — it will be SILENT on these:`);
+  console.error(`\n✗ ${missing.length} key(s) the app asks for with no clip — these fall back to the robot voice:`);
   missing.forEach(k => console.error(`    ${k}   (pack=${PACK.get(k)})`));
 }
 if (orphan.length) {
