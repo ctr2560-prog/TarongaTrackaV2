@@ -26,6 +26,13 @@ import WdSymbol from './components/Symbol';
 //
 // Deliberately absent: points, badges, scores, marks, timers, leaderboards and any required
 // writing or speech. The film is the whole output.
+// Which recording goes with which save note. ⚠️ Keyed on the exact string: reword one and it
+// falls back to the film line rather than playing the wrong one.
+const SAVE_NOTE_CLIP = {
+  'Saved. Yours to keep.': 'wd-saved',
+  'Your film is ready. It will save when you are back online.': 'wd-offline',
+};
+
 export default function WildestDreamsScreen() {
   const { studentName, classCode, setCurrentScreen, setSessionType, clearStudentSession } = useApp();
 
@@ -279,9 +286,13 @@ export default function WildestDreamsScreen() {
 
   // ── Stop picker ──────────────────────────────────────────────────────────
   if (phase === 'stops') {
+    // ⚠️⚠️ ALWAYS THE RECORDED CLIP. This was `filmedCount ? null : 'wd-pick'`, on the
+    //    reasoning that a count cannot be recorded — so the moment a student filmed their
+    //    first animal, the screen they return to after EVERY animal went robot. The count
+    //    is on screen; not reading it aloud costs nothing and keeps the human voice.
     return (
       <Shell title={WD_COPY.pickStop} lead={filmedCount ? `You have filmed ${filmedCount}.` : null}
-             clip={filmedCount ? null : 'wd-pick'}>
+             clip="wd-pick">
         {WD_STOPS.map(s => {
           const done = !!clips[s.id];
           return (
@@ -415,12 +426,13 @@ export default function WildestDreamsScreen() {
   return (
     // The lead is what gets read aloud, so it must not say "Here is your film" when the stitch
     // failed and there is no film on screen.
-    // ⚠️ `saveNote` is written at runtime and has no recording, so that case keeps the
-    //    synthesiser. Only the two FIXED outcomes carry a clip.
+    // ⚠️ The two save notes a student can actually hear are recorded; the two that only
+    //    appear after tapping Copy link are not, and fall back to 'wd-done' rather than to
+    //    the synthesiser — the film is the news, not the clipboard.
     <Shell title={WD_FILM_TITLE}
            lead={filmURL ? (saveNote || 'Here is your film.')
                          : 'Your film could not be made this time. Every clip is saved.'}
-           clip={filmURL ? (saveNote ? null : 'wd-done') : 'wd-nofilm'}>
+           clip={filmURL ? (SAVE_NOTE_CLIP[saveNote] || 'wd-done') : 'wd-nofilm'}>
       {filmURL
         ? <video src={filmURL} controls playsInline
                  style={{ width:'100%', borderRadius:20, background:'#000', marginBottom:'1rem' }} />

@@ -259,6 +259,9 @@ export const WD_SCREEN_VOICE = [
   { key: 'wd-nofilm',   text: 'Your film could not be made this time. Every clip is saved.',
     group: 'SCREENS', hint: 'Reassuring, never alarmed. Nothing of theirs is lost.' },
   { key: 'wd-leave',    text: 'Leave Wildest Dreams? Your films are saved.', group: 'SCREENS', hint: 'Matter of fact.' },
+  { key: 'wd-saved',    text: 'Saved. Yours to keep.', group: 'SCREENS', hint: 'Quiet satisfaction. They have finished.' },
+  { key: 'wd-offline',  text: 'Your film is ready. It will save when you are back online.',
+    group: 'SCREENS', hint: 'Calm. Nothing is lost, it just has not sent yet.' },
 
   { key: 'wd-err-nocam',  text: 'The camera is not available. You can skip this one.',
     group: 'WHEN SOMETHING GOES WRONG', hint: 'Never alarmed. There is always a way onward.' },
