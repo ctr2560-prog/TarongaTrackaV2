@@ -1,0 +1,124 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>River Run — dev harness</title>
+<!--
+  ⚠️⚠️ THIS IS A WINDOW ONTO THE REAL GAME, NOT A COPY OF IT. It was a 611-line standalone
+     prototype with its own physics, its own art pipeline and its own tuning table. That
+     prototype has been ported to src/screens/missions/riverRun.js, and this page now imports
+     that exact module — so what you play here is what a student plays.
+  🚫 Do not paste game code back into this file. Two copies of a game diverge within a day,
+     and this repository already carries the scars of three deliberately-copied stitchers.
+
+  Served at http://localhost:5173/buffalo-game/ by the `toolPages` plugin in vite.config.js.
+  ⚠️ That plugin serves this HTML untransformed, which is fine: the import below is an
+     absolute path, and Vite's dev server transforms /src/... on request.
+  🚫 DEV ONLY. It is outside public/ on purpose — anything in public/ ships to
+     tarongatracka.com.au.
+
+  What this gives you that the app does not: the phase controls below. You can jump the
+  difficulty curve to gate 50 or 90 without playing there, which is the only practical way to
+  look at the hard end of a hundred-gate run.
+-->
+<style>
+  *{box-sizing:border-box}
+  /* ⚠️ Phone guards. Without these an Oppo pull-to-refreshes mid-run, rubber-bands the whole
+     page when you tap near the edge, and flashes a grey highlight on every tap. */
+  html,body{margin:0;height:100%;background:#0E1E08;overflow:hidden;
+    overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+    position:fixed;width:100%;touch-action:none;
+    font:16px/1.4 system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+  #hdr{position:fixed;top:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;
+    justify-content:space-between;padding:0 .7rem;gap:.4rem;
+    background:linear-gradient(to right,#0A2F1F,#1A5238,#0A2F1F);
+    border-bottom:1.5px solid rgba(80,200,120,.25);box-shadow:0 3px 16px rgba(0,0,0,.5)}
+  #hdr b{font-weight:400;font-size:1rem;letter-spacing:.06em;white-space:nowrap}
+  .pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;
+    padding:.35rem .7rem;border-radius:99px;font:600 .78rem system-ui;cursor:pointer}
+  .pill:active{background:rgba(255,255,255,.26)}
+  #stat{font:700 .8rem system-ui;color:#FFD850;min-width:116px;text-align:right;white-space:nowrap}
+  #host{position:fixed;top:52px;left:0;right:0;bottom:0;overflow:hidden;background:#0b1b10;
+    cursor:pointer;touch-action:none}
+  #host canvas{position:absolute;top:0;left:0;display:block}
+  #err{position:fixed;inset:52px 0 0;display:none;align-items:center;justify-content:center;
+    text-align:center;padding:2rem;background:#1a0b0b;z-index:30;font:600 .95rem system-ui}
+</style></head><body>
+<div id="hdr">
+  <button class="pill" id="restart">↻</button>
+  <b>River Run</b>
+  <button class="pill" id="j25">gate 25</button>
+  <button class="pill" id="j50">50</button>
+  <button class="pill" id="j90">90</button>
+  <div id="stat">—</div>
+</div>
+<div id="host"><!-- the engine creates the canvas's size; it does not create the canvas --><canvas id="c"></canvas></div>
+<div id="err"></div>
+<script type="module">
+import { createRiverRun, T } from '/src/screens/missions/riverRun.js';
+
+const host = document.getElementById('host');
+const canvas = document.getElementById('c');
+const stat = document.getElementById('stat');
+let game = null, best = 0, startAt = 0;
+
+function show(score, state) {
+  stat.textContent = `${score} / ${T.gates}  ·  best ${best}${state ? '  ·  ' + state : ''}`;
+}
+
+function start(fromGate = 0) {
+  game?.destroy();
+  startAt = fromGate;
+  show(fromGate, 'ready');
+  game = createRiverRun({
+    canvas, host,
+    onReady: () => show(fromGate, 'tap to play'),
+    onStart: () => show(fromGate, ''),
+    onScore: (s) => { best = Math.max(best, s); show(s, ''); },
+    onDead: (s) => { best = Math.max(best, s); show(s, 'out of the mud — tap ↻'); },
+    onWin: (s) => { best = Math.max(best, s); show(s, 'MADE IT'); },
+    // ⚠️ The jump is the whole reason this page exists: the difficulty curve is driven by
+    //    gates cleared, so there is otherwise no way to see gate 90 without clearing 89.
+    startScore: fromGate,
+  });
+  // ⚠️ Dev page only. It is what lets an autopilot fly the game from the console so the art
+  //    and the difficulty at gate 90 can be looked at without clearing 89 gates by hand.
+  window.__rr = game;
+}
+
+// ── autopilot ────────────────────────────────────────────────────────────────
+// The same controller as scripts/check-river-run.mjs. ⚠️ It must model its own actuator: one
+// flap climbs ~86px, so a pilot that flaps when it is a few px low ratchets into the ceiling.
+window.__fly = (on = true) => {
+  clearInterval(window.__flyT);
+  if (!on) return 'autopilot off';
+  window.__flyT = setInterval(() => {
+    const g = window.__rr, s = g?.peek();
+    if (!s) return;
+    const next = s.pipes.find(p => p.x + s.pipeW > s.bx);
+    const t = next ? Math.min(14, Math.max(1, (next.x - s.bx) / Math.max(0.1, s.sp))) : 14;
+    const rise = (s.flapV * s.flapV) / (2 * s.gravity);
+    const land = s.by + s.vy * t + 0.5 * s.gravity * t * t;
+    const lo = next ? next.top + s.halfBox + 6 : s.bankH + s.halfBox + 8;
+    const hi = next ? next.top + next.gap - s.halfBox - 6 : s.H - s.bankH - s.halfBox - 8;
+    if (land > hi - 8 && (s.by - rise) > lo) g.flap();
+  }, 1000 / 60);
+  return 'autopilot on';
+};
+
+document.getElementById('restart').onclick = () => start(startAt);
+document.getElementById('j25').onclick = () => start(25);
+document.getElementById('j50').onclick = () => start(50);
+document.getElementById('j90').onclick = () => start(90);
+
+// ⚠️ Input is on the HOST, exactly as it is in BuffaloMission.jsx, not on window — so this
+//    harness exercises the same path the app does and the header buttons stay clickable.
+host.addEventListener('pointerdown', (e) => { e.preventDefault(); game?.flap(); });
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); game?.flap(); } });
+
+addEventListener('error', (e) => {
+  const el = document.getElementById('err');
+  el.style.display = 'flex';
+  el.textContent = 'Error: ' + (e.message || e) + ' — check the console.';
+});
+
+start(0);
+</script></body></html>

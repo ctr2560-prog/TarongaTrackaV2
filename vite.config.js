@@ -59,7 +59,34 @@ function wdVoiceRecorder() {
   }
 }
 
+// ⚠️ DEV ONLY, same reasoning as the recorder above. Serves tools/buffalo-game at
+//    /buffalo-game so prototypes can be played in a browser without going anywhere near
+//    public/, which deploys. 🚫 Never move a prototype into public/ to make it load.
+function toolPages() {
+  const serve = (route, dir) => ({ route, dir: path.resolve(dir) })
+  const pages = [serve('/buffalo-game', 'tools/buffalo-game')]
+  return {
+    name: 'tool-pages',
+    apply: 'serve',
+    configureServer(server) {
+      pages.forEach(({ route, dir }) => {
+        server.middlewares.use(route, (req, res, next) => {
+          const rel = (req.url || '/').split('?')[0]
+          const file = rel === '/' || rel === '' ? 'index.html' : rel.replace(/^\//, '')
+          // 🚫 No traversal: resolve and refuse anything that leaves the directory.
+          const full = path.resolve(dir, file)
+          if (!full.startsWith(dir) || !fs.existsSync(full)) { next(); return }
+          const type = full.endsWith('.html') ? 'text/html; charset=utf-8'
+            : full.endsWith('.js') ? 'text/javascript' : 'text/plain; charset=utf-8'
+          res.setHeader('content-type', type)
+          res.end(fs.readFileSync(full))
+        })
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), wdVoiceRecorder()],
+  plugins: [react(), wdVoiceRecorder(), toolPages()],
 })

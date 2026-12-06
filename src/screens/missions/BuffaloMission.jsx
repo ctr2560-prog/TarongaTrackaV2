@@ -4,31 +4,8 @@ import { useStudent } from '../../context/StudentContext';
 import { getStageQuestions } from '../../utils/helpers';
 import MathsCalculator from '../../components/MathsCalculator';
 import StudentGuide from '../../components/StudentGuide';
+import { createRiverRun, preloadRiverRun, T as RR } from './riverRun';
 
-const GATE_SEQUENCE = [
-  // 1–10: warmup, centre
-  0.50, 0.48, 0.52, 0.50, 0.45, 0.55, 0.50, 0.45, 0.55, 0.50,
-  // 11–20: gentle waves
-  0.35, 0.62, 0.38, 0.60, 0.35, 0.63, 0.38, 0.60, 0.35, 0.60,
-  // 21–30: medium swings
-  0.28, 0.68, 0.30, 0.70, 0.28, 0.70, 0.30, 0.68, 0.32, 0.65,
-  // 31–40: harder alternating
-  0.22, 0.72, 0.20, 0.75, 0.22, 0.72, 0.50, 0.22, 0.75, 0.25,
-  // 41–50: rapid high/low
-  0.18, 0.78, 0.20, 0.75, 0.18, 0.78, 0.20, 0.75, 0.18, 0.78,
-  // 51–60: mixed with centre rests
-  0.50, 0.15, 0.80, 0.50, 0.15, 0.80, 0.25, 0.70, 0.20, 0.75,
-  // 61–70: challenging
-  0.15, 0.80, 0.18, 0.78, 0.15, 0.80, 0.18, 0.78, 0.50, 0.15,
-  // 71–80: very hard
-  0.80, 0.15, 0.80, 0.20, 0.75, 0.15, 0.80, 0.22, 0.72, 0.50,
-  // 81–90: extreme
-  0.12, 0.82, 0.12, 0.82, 0.15, 0.80, 0.12, 0.82, 0.15, 0.80,
-  // 91–99: final sprint
-  0.20, 0.75, 0.15, 0.80, 0.12, 0.82, 0.15, 0.80, 0.20,
-  // 100: triumphant centre finish
-  0.50,
-];
 
 // ⚠️⚠️ THESE NUMBERS ARE NOW REAL. Until 2026-12-03 this returned 20 to 200 and the result
 //    was shown to the student under a heading reading GAME POINTS — and then thrown away,
@@ -56,31 +33,46 @@ export default function BuffaloMission() {
   const [bflBest,  setBflBest]                = useState(0);
   const [bflReady, setBflReady]               = useState(false);
   const [bflStarted, setBflStarted]           = useState(false);
+  // ⚠️ `bflArtReady` is the SPRITES being in hand; `bflReady` is the ENGINE being built. They
+  //    are different moments and both are needed: the first gates the Start button, the
+  //    second gates the first tap.
+  const [bflArtReady, setBflArtReady]         = useState(false);
   const [bflUsedRetry, setBflUsedRetry]       = useState(false);
   const [bflSchoolQuizReady, setBflSchoolQuizReady] = useState(false);
 
-  const bflRafRef     = useRef(null);
-  const bflGameRef    = useRef(null);
-  const bflRiverRef   = useRef(null);
-  const bflBuffaloRef = useRef(null);
-  const bflPipesRef   = useRef(null);
-  const bflScoreRef   = useRef(null);
+  // ⚠️ Two DOM refs and one engine handle, where there used to be six. The game is a single
+  //    <canvas>; `bflHostRef` is the box whose size IS the playfield, so the engine never
+  //    reads the window and the same code runs full-screen or inside a modal.
+  const bflGameRef   = useRef(null);   // the engine, from createRiverRun()
+  const bflHostRef   = useRef(null);
+  const bflCanvasRef = useRef(null);
 
   const currentQuestion    = getStageQuestions(currentAnimal, classStage, classSubject)[0];
   const correctAnswerIndex = currentQuestion?.correct ?? 0;
   const fact = currentQuestion?.stageFacts?.[classStage] || currentQuestion?.fact;
 
+  // ⚠️ The engine owns the jump arc now. This used to set `g.vy = -9.5` directly, a raw pixel
+  //    value that meant nothing once the buffalo could be any size. 🚫 Do not put physics here.
   const flap = useCallback(() => {
     if (bflPhase !== 'playing' || !bflReady) return;
-    const g = bflGameRef.current;
-    if (!g) return;
-    if (!g.started) { g.started = true; setBflStarted(true); }
-    g.vy = -9.5;
+    bflGameRef.current?.flap();
   }, [bflPhase, bflReady]);
 
+  // ⚠️⚠️ THE GAME'S ARTWORK IS FETCHED WHILE THE SPECIES CARD IS BEING READ. It used to start
+  //    downloading when the student pressed Start Game, so on zoo wifi the button led to a
+  //    spinner. The card takes a student several seconds to read; the 445KB arrives inside
+  //    that, and Start Game goes straight to the river.
+  // ⚠️ It resolves either way — `preloadRiverRun` has its own deadline, so a stalled network
+  //    enables the button rather than trapping the student behind it. The engine then draws
+  //    its fallbacks for whatever never arrived, exactly as it does for a missing file.
+  // 🚫 Do not add a dependency here: this must run once, on mount, before any phase change.
+  useEffect(() => {
+    let alive = true;
+    preloadRiverRun().then(() => { if (alive) setBflArtReady(true); });
+    return () => { alive = false; };
+  }, []);
+
   const startGame = useCallback(() => {
-    if (bflRafRef.current) cancelAnimationFrame(bflRafRef.current);
-    bflGameRef.current = null;
     setBflScore(0);
     setBflReady(false);
     setBflStarted(false);
@@ -95,196 +87,37 @@ export default function BuffaloMission() {
   // 🚫 Do not move this to the badge screen. A student who closes the app after the quiz would
   //    lose a score they have already been shown.
   const claimAndQuiz = useCallback(() => {
-    if (bflRafRef.current) cancelAnimationFrame(bflRafRef.current);
     setMissionContext(prev => ({ ...(prev || {}), gamePoints: ptsForScore(bflBest) }));
     setBflPhase('edu');
     setBflSchoolQuizReady(true);
   }, [bflBest, setMissionContext]);
 
-  // Game loop
-  useEffect(() => {
-    if (bflPhase !== 'playing') {
-      if (bflRafRef.current) cancelAnimationFrame(bflRafRef.current);
-      return;
-    }
-
-    const W = window.innerWidth;
-    const H = window.innerHeight - 52;
-
-    const RIVER_TOP = 110;
-    const GROUND_H  = 110;
-    const groundY   = H - GROUND_H;
-
-    const GRAVITY = 0.45, JUMP_VY = -9.5;
-    const BH = 115;
-    const BFLO_X = 80;
-    const OW = 630;
-    const PIX_BETWEEN = 350;
-
-    const riverH  = groundY - RIVER_TOP;
-    const initGap = Math.min(215, Math.max(130, Math.round(riverH * 0.48)));
-    const minGap  = Math.max(110, Math.round(riverH * 0.32));
-
-    const g = {
-      by: RIVER_TOP + (riverH / 2) - BH / 2 + 5, vy: 0,
-      started: false,
-      obstacles: [],
-      frame: 0, speed: 1.8, score: 0,
-      bgOffset: 0, gap: initGap,
-      framesSinceLastPipe: 9999,
-      gateIdx: 0,
-    };
-    bflGameRef.current = g;
-    let stopped = false;
-    let lastTs = null;
-
-    const riverEl   = bflRiverRef.current;
-    const buffaloEl = bflBuffaloRef.current;
-    const pipesEl   = bflPipesRef.current;
-    const scoreEl   = bflScoreRef.current;
-
-    const pipePool = [];
-    function getPipePair(i) {
-      if (pipePool[i]) return pipePool[i];
-      const mkImg = (isTop) => {
-        const el = document.createElement('img');
-        el.src = 'images/pipe.webp';
-        el.className = 'rr-pipe ' + (isTop ? 'rr-pipeTop' : 'rr-pipeBot');
-        el.style.display = 'none';
-        pipesEl.appendChild(el);
-        return el;
-      };
-      pipePool[i] = { top: mkImg(true), bot: mkImg(false) };
-      return pipePool[i];
-    }
-
-    function spawnPipe(startX) {
-      if (g.gateIdx >= GATE_SEQUENCE.length) return;
-      const fraction = GATE_SEQUENCE[g.gateIdx++];
-      const availH = groundY - g.gap - RIVER_TOP - 10;
-      const topH = Math.max(RIVER_TOP + 5, Math.min(groundY - g.gap - 60,
-        Math.round(RIVER_TOP + 5 + availH * fraction)));
-      g.obstacles.push({ x: startX !== undefined ? startX : W + OW + 10, topH, passed: false, gate_checked: false });
-    }
-
-    function render() {
-      if (riverEl) riverEl.style.backgroundPositionX = (-g.bgOffset * 1.5) + 'px';
-      if (buffaloEl) buffaloEl.style.top = Math.round(g.by) + 'px';
-      if (scoreEl) scoreEl.textContent = g.score;
-
-      g.obstacles.forEach((o, i) => {
-        const pair = getPipePair(i);
-        const bS = o.topH + g.gap;
-        const bH = H - bS;
-        pair.top.style.display = 'block';
-        pair.top.style.left    = Math.round(o.x) + 'px';
-        pair.top.style.height  = o.topH + 'px';
-        if (bH > 0) {
-          pair.bot.style.display = 'block';
-          pair.bot.style.left    = Math.round(o.x) + 'px';
-          pair.bot.style.height  = bH + 'px';
-        } else {
-          pair.bot.style.display = 'none';
-        }
-      });
-      for (let i = g.obstacles.length; i < pipePool.length; i++) {
-        pipePool[i].top.style.display = 'none';
-        pipePool[i].bot.style.display = 'none';
-      }
-    }
-
-    function loop(ts) {
-      if (stopped) return;
-
-      if (!g.started) {
-        render();
-        bflRafRef.current = requestAnimationFrame(loop);
-        return;
-      }
-
-      const dt = lastTs !== null ? Math.min((ts - lastTs) / 16.667, 2.5) : 1;
-      lastTs = ts;
-
-      g.frame++; g.bgOffset += g.speed * dt;
-      g.vy += GRAVITY * dt; g.by += g.vy * dt;
-      g.speed = Math.min(6.0, 1.8 + g.score * 0.10);
-      g.gap   = Math.max(minGap, initGap - g.score * 2.5);
-
-      g.framesSinceLastPipe += dt;
-      const pipeInterval = Math.round(PIX_BETWEEN / g.speed);
-      if (g.framesSinceLastPipe >= pipeInterval && g.frame > 28 && g.gateIdx < GATE_SEQUENCE.length) {
-        spawnPipe(g.obstacles.length === 0 ? Math.min(700, W - 80) : undefined);
-        g.framesSinceLastPipe = 0;
-      }
-
-      g.obstacles.forEach(o => { o.x -= g.speed * dt; });
-      g.obstacles = g.obstacles.filter(o => o.x > -OW - 30);
-
-      if (g.by + BH > H) {
-        g.by = H - BH; render(); stopped = true;
-        setBflBest(prev => Math.max(prev, g.score)); setBflPhase('dead'); return;
-      }
-      if (g.by < 0) {
-        stopped = true;
-        setBflBest(prev => Math.max(prev, g.score)); setBflPhase('dead'); return;
-      }
-
-      const gby = g.by + 75, gbbot = g.by + 119;
-      for (const o of g.obstacles) {
-        if (!o.gate_checked && o.x + OW * 0.5 < BFLO_X + 100) {
-          o.gate_checked = true;
-          const visualGapTop = o.topH * 0.798;
-          const bS = o.topH + g.gap;
-          const visualGapBot = bS + 0.202 * (H - bS);
-          if (gby < visualGapTop || gbbot > visualGapBot) {
-            render(); stopped = true;
-            setBflBest(prev => Math.max(prev, g.score)); setBflPhase('dead'); return;
-          }
-          o.passed = true; g.score++;
-          setBflScore(g.score);
-          if (g.score >= GATE_SEQUENCE.length) {
-            render(); stopped = true;
-            setBflBest(prev => Math.max(prev, g.score)); setBflPhase('win'); return;
-          }
-        }
-      }
-
-      render();
-      bflRafRef.current = requestAnimationFrame(loop);
-    }
-
-    function onKey(e) {
-      if ((e.code === 'Space' || e.key === ' ') && !stopped) {
-        e.preventDefault();
-        if (bflGameRef.current) bflGameRef.current.vy = JUMP_VY;
-      }
-    }
-    window.addEventListener('keydown', onKey);
-    bflRafRef.current = requestAnimationFrame(loop);
-
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(bflRafRef.current);
-      window.removeEventListener('keydown', onKey);
-      if (riverEl) riverEl.style.backgroundPositionX = '0px';
-      if (pipesEl) pipesEl.innerHTML = '';
-      pipePool.length = 0;
-    };
-  }, [bflPhase]);
-
-  // Asset preload
+  // ⚠️⚠️ ONE EFFECT, AND THE ENGINE IS CREATED AND DESTROYED WITH THE PLAYING PHASE. Nothing
+  //    here cancels a frame by hand any more: `destroy()` cancels the loop, disconnects the
+  //    resize observer and drops the listeners, so a student who taps Back mid-run leaves no
+  //    rAF behind. 🚫 Do not add `bflScore` or `bflBest` to the deps — the effect would tear
+  //    the game down and restart it on every gate.
   useEffect(() => {
     if (bflPhase !== 'playing') return;
-    let cancelled = false;
-    const proceed = () => { if (!cancelled) { cancelled = true; setBflReady(true); } };
-    const srcs = ['images/buffalo.webp', 'images/pipe.webp', 'images/river.webp', 'images/bank.webp', 'images/trees.webp'];
-    Promise.all(srcs.map(src => {
-      const img = new Image();
-      img.src = src;
-      return img.decode ? img.decode().catch(() => {}) : new Promise(r => { img.onload = img.onerror = r; });
-    })).then(proceed);
-    const fallback = setTimeout(proceed, 3000);
-    return () => { cancelled = true; clearTimeout(fallback); };
+    const canvas = bflCanvasRef.current, host = bflHostRef.current;
+    if (!canvas || !host) return;
+
+    const game = createRiverRun({
+      canvas, host,
+      onReady: () => setBflReady(true),
+      onStart: () => setBflStarted(true),
+      // ⚠️ Once per gate, not per frame: this is for the end cards, not the live score, which
+      //    the engine draws on the canvas itself.
+      onScore: (score) => setBflScore(score),
+      // ⚠️⚠️ `bflBest` is raised, never replaced, because `ptsForScore` reads it: a student
+      //    whose second run is worse must keep the better result. That is the whole reason
+      //    Try Again exists.
+      onDead: (score) => { setBflBest(prev => Math.max(prev, score)); setBflPhase('dead'); },
+      onWin:  (score) => { setBflBest(prev => Math.max(prev, score)); setBflPhase('win'); },
+    });
+    bflGameRef.current = game;
+
+    return () => { game.destroy(); bflGameRef.current = null; };
   }, [bflPhase]);
 
   // ── Quiz phase (after game) ──────────────────────────────────────────────
@@ -353,7 +186,7 @@ export default function BuffaloMission() {
     <div style={{ position:'fixed', inset:0, overflow:'hidden', background:'#0E1E08' }}>
       {/* Game header */}
       <div style={{ position:'absolute', top:0, left:0, right:0, height:'52px', background:'linear-gradient(to right,var(--t-deep),var(--t-mid),var(--t-deep))', borderBottom:'1.5px solid rgba(80,200,120,0.25)', display:'flex', justifyContent:'space-between', alignItems:'center', padding:'0 1rem', zIndex:20, boxSizing:'border-box', boxShadow:'0 3px 16px rgba(0,0,0,0.5)' }}>
-        <button onClick={() => { if (bflRafRef.current) cancelAnimationFrame(bflRafRef.current); setBflPhase('edu'); setCurrentScreen('map'); }}
+        <button onClick={() => { setBflPhase('edu'); setCurrentScreen('map'); }}
           style={{ background:'rgba(255,255,255,0.12)', border:'1px solid rgba(255,255,255,0.18)', color:'white', padding:'0.4rem 0.9rem', borderRadius:'var(--t-r-pill)', cursor:'pointer', fontSize:'0.85rem', fontWeight:600 }}>
           ← Back
         </button>
@@ -367,24 +200,19 @@ export default function BuffaloMission() {
         }
       </div>
 
-      {/* Game canvas */}
-      <div className="rr-game"
+      {/* ⚠️⚠️ THE GAME IS ONE CANVAS. It was seven stacked DOM layers — two tree strips, two
+          banks, a background-position river, a pool of <img> pipes and the buffalo — each
+          moved by writing inline styles every frame. The river, the banks, the tree line and
+          the score are all drawn in `riverRun.js` now.
+          🚫 Do not put a game element back in the DOM: the hitboxes are measured off the
+          artwork and nothing in here can be positioned to agree with them.
+          ⚠️ The INPUT stays on this element, never on window. The prototype listened on
+          window and that would eat taps meant for Back, the quiz and the end cards. */}
+      <div ref={bflHostRef} className="rr-game"
         onClick={flap}
         onTouchStart={e => { e.preventDefault(); flap(); }}
         style={{ top:'52px', bottom:0 }}>
-        <img src="images/trees.webp" alt="" className="rr-topTrees" />
-        <img src="images/bank.webp"  alt="" className="rr-topBank" />
-        <div ref={bflRiverRef} className="rr-river" />
-        <img src="images/bank.webp"  alt="" className="rr-bottomBank" />
-        <img src="images/trees.webp" alt="" className="rr-bottomTrees" />
-        <div ref={bflPipesRef} style={{ position:'absolute', inset:0, zIndex:4, pointerEvents:'none' }} />
-        <img ref={bflBuffaloRef} src="images/buffalo.webp" alt="" className="rr-buffalo" />
-        <div className="rr-hud">
-          <div className="rr-hudPill">
-            <div className="rr-hudLabel">SCORE</div>
-            <div ref={bflScoreRef} className="rr-hudScore">0</div>
-          </div>
-        </div>
+        <canvas ref={bflCanvasRef} className="rr-canvas" />
 
         {/* Loading overlay */}
         {!bflReady && bflPhase === 'playing' && (
@@ -457,9 +285,27 @@ export default function BuffaloMission() {
                 ))}
               </div>
             </div>
+            {/* ⚠️ The button is the load gate. It is disabled until the sprites are in hand,
+                so a student cannot tap into a half-drawn river — and because the fetch began
+                when this card appeared, it is almost always already enabled by the time they
+                have finished reading. 🚫 Do not remove `disabled` and rely on the canvas
+                overlay alone: that puts the wait AFTER the tap, which is the thing being
+                fixed. */}
             <button onClick={() => { setBflUsedRetry(false); startGame(); }}
-              style={{ width:'100%', padding:'1.05rem', borderRadius:'40px', border:'none', background:'linear-gradient(to right,#2A8A40,#1E6A30)', color:'white', fontSize:'1.05rem', fontWeight:700, cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.12em', boxShadow:'0 6px 24px rgba(30,100,50,0.5), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
-              Start Game
+              disabled={!bflArtReady}
+              style={{ width:'100%', padding:'1.05rem', borderRadius:'40px', border:'none',
+                background: bflArtReady ? 'linear-gradient(to right,#2A8A40,#1E6A30)' : 'rgba(255,255,255,0.10)',
+                color: bflArtReady ? 'white' : 'rgba(255,255,255,0.55)',
+                fontSize:'1.05rem', fontWeight:700,
+                cursor: bflArtReady ? 'pointer' : 'default',
+                textTransform:'uppercase', letterSpacing:'0.12em',
+                boxShadow: bflArtReady ? '0 6px 24px rgba(30,100,50,0.5), inset 0 1px 0 rgba(255,255,255,0.15)' : 'none',
+                display:'flex', alignItems:'center', justifyContent:'center', gap:'0.6rem',
+                transition:'background 0.25s ease, color 0.25s ease' }}>
+              {bflArtReady ? 'Start Game' : (<>
+                Loading
+                {[0,1,2].map(i => (<span key={i} style={{ width:'6px', height:'6px', borderRadius:'50%', background:'rgba(255,255,255,0.5)', display:'inline-block', animation:`bflDot 1.1s ease-in-out ${i*0.22}s infinite` }} />))}
+              </>)}
             </button>
           </div>
         </div>
@@ -471,7 +317,7 @@ export default function BuffaloMission() {
           <div style={{ flex:'1 1 auto', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'2rem 1.5rem', maxWidth:'420px', margin:'0 auto', width:'100%' }}>
             <div style={{ fontSize:'2.8rem', marginBottom:'0.4rem' }}>🏆</div>
             <h1 className="taronga-title" style={{ fontSize:'clamp(2.4rem,9vw,3.2rem)', color:'white', letterSpacing:'0.08em', margin:'0 0 0.3rem', textAlign:'center', lineHeight:1 }}>Amazing!</h1>
-            <p style={{ color:'rgba(255,255,255,0.6)', fontSize:'0.9rem', marginBottom:'0.5rem' }}>You cleared all 100 gates!</p>
+            <p style={{ color:'rgba(255,255,255,0.6)', fontSize:'0.9rem', marginBottom:'0.5rem' }}>You cleared all {RR.gates} gates!</p>
             <div style={{ width:'48px', height:'2px', background:'rgba(100,220,140,0.6)', borderRadius:'1px', margin:'0.4rem auto 1.6rem' }} />
             <div style={{ background:'rgba(255,255,255,0.08)', border:'1px solid rgba(100,220,140,0.25)', borderRadius:'18px', padding:'1rem 2rem', marginBottom:'1.6rem', textAlign:'center' }}>
               <div style={{ fontSize:'0.7rem', fontWeight:700, color:'rgba(100,220,140,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:'0.3rem' }}>Game Points</div>
