@@ -21,6 +21,12 @@ const CUSTOMERS = [
 ];
 const GAME_DUR = 45;
 
+// ⚠️⚠️ THE RENDERED HEIGHT OF EACH FILLING, INCLUDING ITS MARGIN, AND IT IS A COPY.
+//    The real values live in `.gwr-layer.leaves` and friends in global.css; this is what
+//    places the top bun on top of the stack rather than through it.
+// 🚫 Change a layer's height in the CSS and you must change it here, or the lid floats.
+const LAYER_H = { leaves:14, bamboo:15, fruit:20, termites:14 };
+
 function genOrder(round) {
   const n = round < 2 ? 2 : round < 4 ? 3 : round < 7 ? 4 : (Math.random() < 0.25 ? 5 : 4);
   const ids = INGREDIENTS.map(x => x.id);
@@ -57,7 +63,25 @@ export default function GorillaMission() {
   const [toastKey,    setToastKey]    = useState(0);
   const [comboBurstText, setComboBurstText] = useState('');
   const [comboBurstKey,  setComboBurstKey]  = useState(0);
-  const [grabSide,    setGrabSide]    = useState('none');
+  // ⚠️ The picked-up ingredient FLIES from the tray into the burger. It used to be a
+  //    42px icon pinned to the scene's left or right edge, floating in the bamboo a long
+  //    way from the gorilla's hands — the same class of fault as the buffalo's detached
+  //    shadow, and it read as a bug rather than as feedback.
+  const [flyIng, setFlyIng] = useState(null);
+  const [flyKey, setFlyKey] = useState(0);
+
+  // ⚠️⚠️ THE 1.15s BEAT BETWEEN SERVING AND THE NEXT ORDER USED TO ACCEPT TAPS AND THEN
+  //    THROW THEM AWAY. The finished burger stays on screen while the customer reacts, so
+  //    `selected` is still the old order's stack — a student who starts the next order
+  //    during that beat saw their ingredients land on the burger, and then `beginOrder`
+  //    wiped them. They tapped the rest of the new recipe, served, and were told they were
+  //    wrong. On a 45-second clock, tapping the moment you have served is exactly what a
+  //    quick student does, so this was not an edge case.
+  // 🚫 The ref is the real guard, not the `resolving` state: state is one render behind, and
+  //    a tap landing in that gap is the whole bug. The state exists only to dim the tray,
+  //    because input that silently does nothing is worse than input that is visibly locked.
+  const resolvingRef = useRef(false);
+  const [resolving, setResolving] = useState(false);
 
   const roundRef     = useRef(0);
   const gameRef      = useRef({ combo:1, streak:0, scoreClaimed:false });
@@ -71,7 +95,11 @@ export default function GorillaMission() {
   useEffect(() => {
     const srcs = [
       'images/gorilla.jpg', 'images/logo.png',
-      '//gorilla-game/background.png',
+      // ⚠️ A protocol-relative URL. This was '//gorilla-game/background.png', which the
+      //    browser resolves against the SCHEME, not the site — it asked a host literally
+      //    named "gorilla-game" for the file, so the one asset the scene cannot do without
+      //    was never preloaded and the progress bar counted its failure as progress.
+      '/gorilla-game/background.png',
       '/gorilla-game/server_body_idle.png',
       ...INGREDIENTS.map(i => i.icon),
       ...CUSTOMERS.flatMap(c => [c.img.n, c.img.h, c.img.m]),
@@ -112,6 +140,9 @@ export default function GorillaMission() {
   }, []);
 
   const beginOrder = useCallback((newOrder, ms) => {
+    // ⚠️ The unlock happens HERE and nowhere else, because this is the moment the stack on
+    //    screen stops being the last customer's burger and starts being this one's.
+    resolvingRef.current = false; setResolving(false);
     setOrder(newOrder); setSelected([]);
     orderTimeRef.current = performance.now();
     setCustIdx(Math.floor(Math.random() * CUSTOMERS.length));
@@ -125,7 +156,8 @@ export default function GorillaMission() {
     gameRef.current = { combo:1, streak:0, scoreClaimed:false };
     setScore(0); setCombo(1); setTimeLeft(GAME_DUR);
     setCustomers(0); setCustIdx(0); setMood('ready');
-    setGrabSide('none'); setOrderHidden(false); setSelected([]);
+    setFlyIng(null); setOrderHidden(false); setSelected([]);
+    resolvingRef.current = false; setResolving(false);
     clearTimeout(hideTimerRef.current); clearTimeout(grabTimerRef.current);
     const { order: o, ms } = genOrder(0);
     setOrder(o);
@@ -136,18 +168,29 @@ export default function GorillaMission() {
 
   const addIngredient = useCallback((id) => {
     if (phase !== 'playing') return;
+    // 🚫 Never accept an ingredient between Serve and the next order — see `resolvingRef`.
+    if (resolvingRef.current) return;
     if (selected.length >= 7) { showToast('Too tall!', false); return; }
     clearTimeout(grabTimerRef.current);
-    const side = grabSide === 'right' ? 'left' : 'right';
-    setGrabSide(side);
-    grabTimerRef.current = setTimeout(() => setGrabSide('none'), 220);
+    // ⚠️ `flyKey` is what restarts the animation — React reuses the node otherwise and a
+    //    second tap on the same ingredient would play nothing at all.
+    setFlyIng(INGREDIENTS.find(x => x.id === id) || null);
+    setFlyKey(k => k + 1);
+    grabTimerRef.current = setTimeout(() => setFlyIng(null), 420);
     setSelected(prev => [...prev, id]);
-  }, [phase, selected, grabSide, showToast]);
+  }, [phase, selected, showToast]);
 
   const serveOrder = useCallback(() => {
     if (phase !== 'playing' || selected.length === 0) return;
     const correct = selected.length === order.length && selected.every((id, i) => id === order[i]);
+    resolvingRef.current = true; setResolving(true);
     clearTimeout(hideTimerRef.current);
+    clearTimeout(grabTimerRef.current); setFlyIng(null);
+    // ⚠️ THE RECIPE COMES BACK THE MOMENT IT IS SERVED. The card used to still read
+    //    "Remember!" through the whole result beat, so a student who got it wrong was told
+    //    off and never shown what the order actually was — the one second in this game
+    //    where seeing the answer teaches something.
+    setOrderHidden(false);
     roundRef.current += 1;
     const nextGen = genOrder(roundRef.current);
     if (correct) {
@@ -168,7 +211,10 @@ export default function GorillaMission() {
     } else {
       gameRef.current.streak = 0; gameRef.current.combo = 1;
       setCombo(1); setMood('mad');
-      showToast('Try again!', false);
+      // ⚠️ NOT "Try again!" — there is no retry. A wrong serve generates a NEW order, so
+      //    that wording sent students back to rebuild a recipe that no longer applied and
+      //    turned one mistake into a run of them.
+      showToast('Not quite!', false);
       setSelected([]); setTimeLeft(t => Math.max(0, t - 4));
     }
     setTimeout(() => beginOrder(nextGen.order, nextGen.ms), 1150);
@@ -176,9 +222,11 @@ export default function GorillaMission() {
 
   const cust      = CUSTOMERS[custIdx];
   const timerAng  = Math.max(0, (timeLeft / GAME_DUR) * 360);
-  const topBunBot = 42 + selected.length * 14;
-  const grabIng   = grabSide !== 'none' && selected.length > 0
-    ? INGREDIENTS.find(x => x.id === selected[selected.length - 1]) : null;
+  // ⚠️ The top bun is placed on the REAL height of what is under it. It used to add a
+  //    flat 14px per layer while the layers are 14-20px tall, so a fruit-heavy burger
+  //    had its lid sunk into the filling and a termite one left a gap.
+  //    🚫 These must match the heights (plus margins) in .gwr-layer.* in global.css.
+  const topBunBot = 39 + selected.reduce((sum, id) => sum + (LAYER_H[id] || 15), 0);
 
   if (!assetsLoaded) {
     return (
@@ -236,75 +284,99 @@ export default function GorillaMission() {
 
   // PLAYING
   if (schlPhase === 'game' && phase === 'playing') {
+    const moodImg = cust.img[mood === 'happy' ? 'h' : mood === 'mad' ? 'm' : 'n'];
     return (
       <div className="gwr-wrap">
         <div className="gwr-game">
-          <div className="gwr-hudRow">
-            <div className="gwr-timerRing" style={{ '--timerAngle': `${timerAng}deg` }}>
-              <span style={{ color: timerAng < 90 ? '#FF6666' : '#fff4cc' }}>{Math.ceil(timeLeft)}</span>
+          {/* ⚠️ Score, timer and combo are one row INSIDE the grid. The timer used to be a
+              lone disc pinned to the top-right of the viewport, so it clipped off the top
+              of the screen — and the score was not on the play screen at all, which left a
+              child building combos with no idea what they were worth until the shift ended. */}
+          <div className="gwr-hud">
+            <div className="gwr-hudStat">
+              <span className="gwr-hudLabel">Score</span>
+              <span className="gwr-hudValue">{Math.floor(score)}</span>
+            </div>
+            <div className={`gwr-timer${timeLeft <= 10 ? ' low' : ''}`} style={{ '--timerAngle': `${timerAng}deg` }}>
+              <span>{Math.ceil(timeLeft)}</span>
+            </div>
+            <div className="gwr-hudStat right">
+              <span className="gwr-hudLabel">Combo</span>
+              <span className={`gwr-hudValue combo${combo < 2 ? ' off' : ''}`}>x{combo}</span>
             </div>
           </div>
 
-          <div className="gwr-orderPanel">
-            <div className="gwr-orderTitle">{cust.title}</div>
-            <div className="gwr-orderSpeech">GORILLA WHOPPER!</div>
-            <div className="gwr-customerMood">
+          <div className="gwr-order">
+            <div className="gwr-orderName">{cust.title}</div>
+            <div className="gwr-orderSpeech">Gorilla Whopper!</div>
+            <div className="gwr-orderMood">
               {mood === 'happy' ? `${cust.name} is happy!` : mood === 'mad' ? `${cust.name} is mad!` : cust.ready}
             </div>
+            {/* ⚠️ The chips carry the REAL ingredient icon. Emoji beside painted icons was the
+                clash of this whole screen in miniature, and it made the student match two
+                different drawings of the same thing.
+                🚫 DO NOT NUMBER THE CHIPS. A 1 and a 2 were added here to make the sequence
+                   explicit and were read as QUANTITIES instead — "2x Fruit" rather than
+                   "Fruit second". Left to right is already the order, and a badge on a food
+                   chip means how many of it, to everyone who has ever ordered anything. */}
             <div className={`gwr-recipe${orderHidden ? ' hidden' : ''}`}>
               {order.map((id, i) => {
                 const ing = INGREDIENTS.find(x => x.id === id);
                 return (
-                  <span key={i}>
-                    {i > 0 && <span className="gwr-plus">+</span>}
-                    <span className="gwr-recipeChip">{ing.emoji} {ing.label}</span>
+                  <span key={i} className="gwr-chip">
+                    <img src={ing.icon} alt="" />
+                    {ing.label}
                   </span>
                 );
               })}
             </div>
-            <div className={`gwr-memoryCover${orderHidden ? ' show' : ''}`}>
-              <span>Remember!</span>
-              <div className="gwr-memoryDots">{order.map((_, i) => <span key={i} />)}</div>
+            <div className={`gwr-cover${orderHidden ? ' show' : ''}`}>
+              <span className="gwr-coverText">Remember!</span>
+              <span className="gwr-coverDots">{order.map((_, i) => <span key={i} />)}</span>
             </div>
             <div className={`gwr-portrait${mood === 'happy' ? ' happy' : mood === 'mad' ? ' mad' : ''}`}>
-              <img className="gwr-portraitImg" src={cust.img[mood === 'happy' ? 'h' : mood === 'mad' ? 'm' : 'n']} alt={cust.name} />
+              <img src={moodImg} alt={cust.name} />
             </div>
           </div>
 
           <div className="gwr-scene">
-            <div className="gwr-vine a" /><div className="gwr-vine b" /><div className="gwr-vine c" />
             <div key={`gt-${toastKey}`} className={`gwr-toast${toastGood ? ' good' : ' bad'}${toastKey > 0 ? ' show' : ''}`}>{toastText}</div>
-            <div key={`gc-${comboBurstKey}`} className={`gwr-comboBurst${comboBurstKey > 0 ? ' show' : ''}`}>{comboBurstText}</div>
+            <div key={`gc-${comboBurstKey}`} className={`gwr-burst${comboBurstKey > 0 ? ' show' : ''}`}>{comboBurstText}</div>
+            <div className="gwr-counter" />
+            {/* 🚫 No mix-blend-mode on this sprite — see the note in global.css. */}
             <div className="gwr-serverSprite">
               <img src="/gorilla-game/server_body_idle.png" alt="" />
-              {grabIng && (
-                <div style={{ position:'absolute', top:'148px', width:'42px', height:'42px', zIndex:6, pointerEvents:'none', ...(grabSide === 'left' ? {left:'44px'} : {right:'44px'}) }}>
-                  <img src={grabIng.icon} alt="" style={{ width:'100%', height:'100%', objectFit:'contain' }} />
-                </div>
-              )}
             </div>
             <div className="gwr-stackArea">
-              <div className="gwr-burgerStack">
-                <div className="gwr-topBun" style={{ bottom:`${topBunBot}px` }} />
-                <div className="gwr-fillingStack">
+              <div className="gwr-burger">
+                <div className="gwr-topBun" style={{ bottom: `${topBunBot}px` }} />
+                <div className="gwr-fillings">
                   {selected.map((id, i) => <div key={i} className={`gwr-layer ${id}`} />)}
                 </div>
                 <div className="gwr-bottomBun" />
               </div>
-              <div className="gwr-plate" />
+              <div className="gwr-board" />
             </div>
-            <div className="gwr-counter" />
+            {flyIng && (
+              <div key={`gf-${flyKey}`} className="gwr-fly">
+                <img src={flyIng.icon} alt="" />
+              </div>
+            )}
           </div>
 
           <div className="gwr-serveRow">
-            <button className="gwr-serveBtn" onClick={serveOrder}>Serve</button>
-            <button className="gwr-miniBtn" onClick={() => setSelected([])}>Clear</button>
+            <button className="gwr-btn gwr-btnServe" onClick={serveOrder} disabled={resolving || selected.length === 0}>Serve</button>
+            <button className="gwr-btn gwr-btnClear" onClick={() => !resolving && setSelected([])}>Clear</button>
           </div>
 
-          <div className="gwr-controls">
+          {/* ⚠️ Named tiles on a shelf. Four unlabelled pictures against a recipe written in
+              words is a reading task bolted onto a memory game, and it lands hardest on the
+              Stage 2 and 3 classes this mission is meant to be easiest for. */}
+          <div className={`gwr-tray${resolving ? ' locked' : ''}`}>
             {INGREDIENTS.map(ing => (
-              <button key={ing.id} className="gwr-ingredientBtn" onClick={() => addIngredient(ing.id)}>
-                <img src={ing.icon} alt={ing.label} />
+              <button key={ing.id} className="gwr-tile" onClick={() => addIngredient(ing.id)}>
+                <img src={ing.icon} alt="" />
+                <span className="gwr-tileName">{ing.label}</span>
               </button>
             ))}
           </div>
@@ -313,7 +385,6 @@ export default function GorillaMission() {
       </div>
     );
   }
-
   // RESULTS
   if (schlPhase === 'game' && phase === 'results') {
     return (
