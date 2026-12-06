@@ -1715,7 +1715,7 @@
       box-shadow:0 6px 0 rgba(0,0,0,.2), inset 0 0 40px rgba(6,24,14,.35);
       background:
         linear-gradient(180deg, rgba(10,35,23,.1) 0%, rgba(10,35,23,.0) 30%, rgba(10,35,23,.35) 100%),
-        url('/gorilla-game/background.png') center/cover no-repeat;
+        url('/gorilla-game/background.webp') center/cover no-repeat;
     }
     .gwr-toast {
       position:absolute; left:50%; top:12px; transform:translateX(-50%);

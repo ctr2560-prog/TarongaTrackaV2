@@ -9,26 +9,31 @@ const MESSAGES = [
   'Almost ready…',
 ];
 
+// ⚠️⚠️ THIS RAN FOR EVERY STUDENT IN EVERY MODE AND IT WAS 11.8MB OF PNGs. A ZooSnooz,
+//    ZooYard, Evolve or Wildest Dreams student downloaded the whole Gorilla Whopper Rush
+//    art set on the loading screen, for a mission their programme does not contain —
+//    including four arm sprites the game never draws and a customer it never uses.
+// ✅ The files are sized .webp now (11.7MB -> 380KB) and the list is gated on the
+//    programme below, so the cost is paid by the students who will actually reach it.
+// 🚫 Do not add an asset here without checking it is drawn. Nothing on this screen reports
+//    a failure, so a file that 404s here is invisible — and a file that loads and is never
+//    used is invisible too, which is how the arm sprites survived.
 const PRELOAD_IMAGES = [
-  '/gorilla-game/Customer1_neutral.png',
-  '/gorilla-game/Customer1_happy.png',
-  '/gorilla-game/Customer1_angry.png',
-  '/gorilla-game/Customer2_neutral.png',
-  '/gorilla-game/Customer2_happy.png',
-  '/gorilla-game/Customer2_angry.png',
-  '/gorilla-game/Customer3-neutral.png',
-  '/gorilla-game/Customer3-happy.png',
-  '/gorilla-game/Customer3-angry.png',
-  '/gorilla-game/icon-leaves.png',
-  '/gorilla-game/icon-bamboo.png',
-  '/gorilla-game/icon-fruit.png',
-  '/gorilla-game/icon-termite.png',
-  '/gorilla-game/server_body_idle.png',
-  '/gorilla-game/server_arm_left_idle.png',
-  '/gorilla-game/server_arm_left_reach.png',
-  '/gorilla-game/server_arm_right_idle.png',
-  '/gorilla-game/server_arm_right_reach.png',
-  '/gorilla-game/background.png',
+  '/gorilla-game/Customer1_neutral.webp',
+  '/gorilla-game/Customer1_happy.webp',
+  '/gorilla-game/Customer1_angry.webp',
+  '/gorilla-game/Customer2_neutral.webp',
+  '/gorilla-game/Customer2_happy.webp',
+  '/gorilla-game/Customer2_angry.webp',
+  '/gorilla-game/Customer3-neutral.webp',
+  '/gorilla-game/Customer3-happy.webp',
+  '/gorilla-game/Customer3-angry.webp',
+  '/gorilla-game/icon-leaves.webp',
+  '/gorilla-game/icon-bamboo.webp',
+  '/gorilla-game/icon-fruit.webp',
+  '/gorilla-game/icon-termite.webp',
+  '/gorilla-game/server_body_idle.webp',
+  '/gorilla-game/background.webp',
 ];
 
 export default function StudentLoadingScreen() {
@@ -36,11 +41,16 @@ export default function StudentLoadingScreen() {
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    // Preload gorilla game images so they're cached before students reach that station
-    PRELOAD_IMAGES.forEach(src => {
-      const img = new Image();
-      img.src = src;
-    });
+    // Cache the gorilla mission's art before the student reaches that station — the zoo's
+    // signal is patchy and the station is a long walk from here.
+    // ⚠️ Tracka Trek only. An absent sessionType IS Tracka Trek (see CreateClassScreen), so
+    //    the test must accept both, exactly as the redirect below does.
+    if (!sessionType || sessionType === 'standard') {
+      PRELOAD_IMAGES.forEach(src => {
+        const img = new Image();
+        img.src = src;
+      });
+    }
 
     const timers = [
       setTimeout(() => setPhase(1), 600),

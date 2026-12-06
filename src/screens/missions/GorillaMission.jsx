@@ -5,21 +5,47 @@ import { getStageQuestions } from '../../utils/helpers';
 import MathsCalculator from '../../components/MathsCalculator';
 import StudentGuide from '../../components/StudentGuide';
 
+// ⚠️⚠️ EVERY ASSET HERE IS A SIZED .webp, AND THE SIZES ARE NOT ARBITRARY. These were
+//    1080x1350 PNGs — `icon-leaves.png` was 968KB and is drawn at 60 pixels. All fifteen
+//    files together came to 11.7MB and are now 380KB, a 31x cut with nothing visible lost,
+//    because each one is now encoded at roughly what a 3x phone screen can actually show:
+//    icons 256px, customers 512px, the gorilla 800px, the jungle 1280px.
+// 🚫 Do not drop a fresh 1080px PNG in beside these. Re-encode it, or a single new icon
+//    costs more than the whole game does now.
+// ⚠️ The emoji are no longer drawn anywhere — the chips carry the real icon. They are kept
+//    only because the intro screen's How to Play list uses its own, unrelated set.
 const INGREDIENTS = [
-  { id:'leaves',   emoji:'🍃', label:'Leaves',   icon:'/gorilla-game/icon-leaves.png' },
-  { id:'bamboo',   emoji:'🎋', label:'Bamboo',    icon:'/gorilla-game/icon-bamboo.png' },
-  { id:'fruit',    emoji:'🍎', label:'Fruit',     icon:'/gorilla-game/icon-fruit.png' },
-  { id:'termites', emoji:'🐜', label:'Termites',  icon:'/gorilla-game/icon-termite.png' },
+  { id:'leaves',   emoji:'🍃', label:'Leaves',   icon:'/gorilla-game/icon-leaves.webp' },
+  { id:'bamboo',   emoji:'🎋', label:'Bamboo',    icon:'/gorilla-game/icon-bamboo.webp' },
+  { id:'fruit',    emoji:'🍎', label:'Fruit',     icon:'/gorilla-game/icon-fruit.webp' },
+  { id:'termites', emoji:'🐜', label:'Termites',  icon:'/gorilla-game/icon-termite.webp' },
 ];
 const CUSTOMERS = [
   { name:'Mila', title:'Mila the Lady Gorilla', ready:'Waiting for her whopper',
-    img:{n:'/gorilla-game/Customer1_neutral.png',h:'/gorilla-game/Customer1_happy.png',m:'/gorilla-game/Customer1_angry.png'} },
+    img:{n:'/gorilla-game/Customer1_neutral.webp',h:'/gorilla-game/Customer1_happy.webp',m:'/gorilla-game/Customer1_angry.webp'} },
   { name:'Koko', title:'Koko the Jungle Queen', ready:'Ready for a giant order',
-    img:{n:'/gorilla-game/Customer3-neutral.png',h:'/gorilla-game/Customer3-happy.png',m:'/gorilla-game/Customer3-angry.png'} },
+    img:{n:'/gorilla-game/Customer3-neutral.webp',h:'/gorilla-game/Customer3-happy.webp',m:'/gorilla-game/Customer3-angry.webp'} },
+  // ⚠️ Zuri was drawn with MILA'S portraits, so two of the three customers were the same
+  //    gorilla in the same clothes while a complete third character sat unused on disk.
   { name:'Zuri', title:'Zuri the Forest Foodie', ready:'Craving fresh snacks',
-    img:{n:'/gorilla-game/Customer1_neutral.png',h:'/gorilla-game/Customer1_happy.png',m:'/gorilla-game/Customer1_angry.png'} },
+    img:{n:'/gorilla-game/Customer2_neutral.webp',h:'/gorilla-game/Customer2_happy.webp',m:'/gorilla-game/Customer2_angry.webp'} },
 ];
 const GAME_DUR = 45;
+
+// ⚠️⚠️ THE SCORE WAS ARBITRARY AND IT WAS SHOWN TO CHILDREN AS IF IT MEANT SOMETHING.
+//    A correct order paid (60 + 30 per ingredient + up to 75 speed bonus) x a combo of up
+//    to 9, so a good shift read "2,340" — a number with no unit, no ceiling anyone could
+//    name, and no effect on anything. The buffalo had exactly this fault and it was fixed
+//    on 2026-12-03; this is the same fix.
+// ✅ The unit is CUSTOMERS SERVED, which is the thing the student actually did, and it is
+//    worth real badge points on the same 30-point ceiling every game gets.
+// 🚫 Do not raise 30 here alone. Every animal's game has to be worth the same, or the map
+//    turns into a points hunt. The writing is 100 and the quiz is 20.
+// ⚠️ Scaled, not all-or-nothing: serving two customers is worth something and serving
+//    twelve is worth more, which is what makes a student play it twice.
+const ptsForServed = (n) =>
+  n >= 12 ? 30 : n >= 10 ? 26 : n >= 8 ? 22 : n >= 6 ? 18
+  : n >= 4 ? 14 : n >= 3 ? 10 : n >= 2 ? 6 : n >= 1 ? 3 : 0;
 
 // ⚠️⚠️ THE RENDERED HEIGHT OF EACH FILLING, INCLUDING ITS MARGIN, AND IT IS A COPY.
 //    The real values live in `.gwr-layer.leaves` and friends in global.css; this is what
@@ -44,17 +70,23 @@ function genOrder(round) {
 export default function GorillaMission() {
   const { setCurrentScreen, classStage, classSubject } = useApp();
   const { currentAnimal, showResult, setShowResult, isCorrect, isProcessingAnswer,
-          setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion } = useStudent();
+          setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion,
+          setMissionContext } = useStudent();
   const isEnglish = classSubject === 'english';
 
   const [schlPhase, setSchlPhase] = useState('game');
   const [phase,     setPhase]     = useState('intro');
-  const [score,     setScore]     = useState(0);
-  const [combo,     setCombo]     = useState(1);
+  // ⚠️ STREAK, not "combo". It was a 1-9 multiplier on the invented score, and with that
+  //    score gone a thing called Combo that multiplies nothing is the same dishonesty in
+  //    miniature. It is what it has always really been: orders right in a row.
+  const [streak,    setStreak]    = useState(0);
   const [timeLeft,  setTimeLeft]  = useState(GAME_DUR);
   const [order,     setOrder]     = useState([]);
   const [selected,  setSelected]  = useState([]);
   const [customers, setCustomers] = useState(0);
+  // ⚠️ `bestServed`, not the last shift's count: a student who does better on their second
+  //    go keeps the better result, which is the whole reason Play Again exists.
+  const [bestServed, setBestServed] = useState(0);
   const [custIdx,   setCustIdx]   = useState(0);
   const [mood,      setMood]      = useState('ready');
   const [orderHidden, setOrderHidden] = useState(false);
@@ -83,6 +115,10 @@ export default function GorillaMission() {
   const resolvingRef = useRef(false);
   const [resolving, setResolving] = useState(false);
 
+  // ⚠️ Mirrors `customers`. Recording the best shift from inside a setCustomers updater
+  //    double-counts under StrictMode (React runs updaters twice to catch side effects),
+  //    and doing it in an effect triggers a cascading render. A ref is neither.
+  const servedRef    = useRef(0);
   const roundRef     = useRef(0);
   const gameRef      = useRef({ combo:1, streak:0, scoreClaimed:false });
   const orderTimeRef = useRef(0);
@@ -99,8 +135,8 @@ export default function GorillaMission() {
       //    browser resolves against the SCHEME, not the site — it asked a host literally
       //    named "gorilla-game" for the file, so the one asset the scene cannot do without
       //    was never preloaded and the progress bar counted its failure as progress.
-      '/gorilla-game/background.png',
-      '/gorilla-game/server_body_idle.png',
+      '/gorilla-game/background.webp',
+      '/gorilla-game/server_body_idle.webp',
       ...INGREDIENTS.map(i => i.icon),
       ...CUSTOMERS.flatMap(c => [c.img.n, c.img.h, c.img.m]),
     ];
@@ -154,7 +190,8 @@ export default function GorillaMission() {
   const startGame = useCallback(() => {
     roundRef.current = 0;
     gameRef.current = { combo:1, streak:0, scoreClaimed:false };
-    setScore(0); setCombo(1); setTimeLeft(GAME_DUR);
+    setStreak(0); setTimeLeft(GAME_DUR);
+    servedRef.current = 0;
     setCustomers(0); setCustIdx(0); setMood('ready');
     setFlyIng(null); setOrderHidden(false); setSelected([]);
     resolvingRef.current = false; setResolving(false);
@@ -195,22 +232,25 @@ export default function GorillaMission() {
     const nextGen = genOrder(roundRef.current);
     if (correct) {
       const elapsed = (performance.now() - orderTimeRef.current) / 1000;
-      const fastBonus = elapsed < 2.2 ? 75 : elapsed < 4 ? 45 : elapsed < 6 ? 20 : 0;
-      const base = 60 + order.length * 30;
-      const c = gameRef.current.combo;
-      const earned = (base + fastBonus) * c;
       const newStreak = gameRef.current.streak + 1;
       gameRef.current.streak = newStreak;
-      const newCombo = Math.min(9, 1 + newStreak);
-      gameRef.current.combo = newCombo;
-      setScore(s => s + earned); setCombo(newCombo); setCustomers(c2 => c2 + 1);
+      const served = servedRef.current + 1;
+      servedRef.current = served;
+      setStreak(newStreak); setCustomers(served); setBestServed(b => Math.max(b, served));
       setMood('happy');
-      showToast(`+${Math.round(earned)} ${fastBonus >= 45 ? 'Perfect!' : fastBonus > 0 ? 'Nice!' : 'Good!'}`, true);
-      if (newCombo >= 3) { setComboBurstText(`x${newCombo} COMBO!`); setComboBurstKey(k => k + 1); }
-      setTimeLeft(t => Math.min(GAME_DUR, t + 2 + order.length * 0.35));
+      // ⚠️⚠️ THE TOAST REPORTS SECONDS, WHICH IS THE ONLY CURRENCY THIS GAME HAS. It used to
+      //    read "+2,340", a number with no unit that bought nothing. The time bonus below is
+      //    unchanged — it is what has always been awarded, and it is now simply named.
+      // 🚫 Do not add a speed or streak bonus on top of it without re-checking the pacing:
+      //    an order takes 4-6s to complete including the result beat, so paying much more
+      //    than this per order makes the clock climb and the shift never ends.
+      const secs = 2 + order.length * 0.35;
+      setTimeLeft(t => Math.min(GAME_DUR, t + secs));
+      showToast(`+${secs.toFixed(1)}s ${elapsed < 2.2 ? 'Perfect!' : elapsed < 4 ? 'Nice!' : 'Good!'}`, true);
+      if (newStreak >= 3) { setComboBurstText(`${newStreak} IN A ROW!`); setComboBurstKey(k => k + 1); }
     } else {
       gameRef.current.streak = 0; gameRef.current.combo = 1;
-      setCombo(1); setMood('mad');
+      setStreak(0); setMood('mad');
       // ⚠️ NOT "Try again!" — there is no retry. A wrong serve generates a NEW order, so
       //    that wording sent students back to rebuild a recipe that no longer applied and
       //    turned one mistake into a run of them.
@@ -293,16 +333,19 @@ export default function GorillaMission() {
               of the screen — and the score was not on the play screen at all, which left a
               child building combos with no idea what they were worth until the shift ended. */}
           <div className="gwr-hud">
+            {/* ⚠️ SERVED, not a score. The HUD used to count an invented currency into the
+                thousands; this is the number the student is actually playing for and the
+                one their badge points come from. */}
             <div className="gwr-hudStat">
-              <span className="gwr-hudLabel">Score</span>
-              <span className="gwr-hudValue">{Math.floor(score)}</span>
+              <span className="gwr-hudLabel">Served</span>
+              <span className="gwr-hudValue">{customers}</span>
             </div>
             <div className={`gwr-timer${timeLeft <= 10 ? ' low' : ''}`} style={{ '--timerAngle': `${timerAng}deg` }}>
               <span>{Math.ceil(timeLeft)}</span>
             </div>
             <div className="gwr-hudStat right">
-              <span className="gwr-hudLabel">Combo</span>
-              <span className={`gwr-hudValue combo${combo < 2 ? ' off' : ''}`}>x{combo}</span>
+              <span className="gwr-hudLabel">Streak</span>
+              <span className={`gwr-hudValue combo${streak < 1 ? ' off' : ''}`}>{streak}</span>
             </div>
           </div>
 
@@ -345,7 +388,7 @@ export default function GorillaMission() {
             <div className="gwr-counter" />
             {/* 🚫 No mix-blend-mode on this sprite — see the note in global.css. */}
             <div className="gwr-serverSprite">
-              <img src="/gorilla-game/server_body_idle.png" alt="" />
+              <img src="/gorilla-game/server_body_idle.webp" alt="" />
             </div>
             <div className="gwr-stackArea">
               <div className="gwr-burger">
@@ -393,15 +436,26 @@ export default function GorillaMission() {
         <div style={{ flex:'1 1 auto', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'1.5rem 1.25rem', maxWidth:'440px', margin:'0 auto', width:'100%', position:'relative', zIndex:1 }}>
           <div style={{ fontSize:'3.5rem', lineHeight:1, marginBottom:'0.4rem', textAlign:'center' }}>🦍</div>
           <h1 className="taronga-title" style={{ fontSize:'clamp(2.2rem,9vw,3rem)', color:'white', margin:'0 0 0.5rem', textAlign:'center' }}>Shift Over!</h1>
-          <div style={{ display:'flex', justifyContent:'center', gap:'2.5rem', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.11)', borderRadius:'14px', padding:'1.1rem', marginBottom:'1rem', width:'100%' }}>
-            <div style={{ textAlign:'center' }}>
-              <div style={{ fontSize:'2.4rem', fontWeight:900, color:'rgba(100,220,140,0.95)' }}>{Math.floor(score)}</div>
-              <div style={{ fontSize:'0.65rem', color:'rgba(255,255,255,0.55)', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em' }}>Score</div>
-            </div>
-            <div style={{ width:'1px', background:'rgba(255,255,255,0.12)' }} />
+          <div style={{ display:'flex', justifyContent:'center', gap:'2.5rem', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.11)', borderRadius:'14px', padding:'1.1rem', marginBottom:'0.85rem', width:'100%' }}>
             <div style={{ textAlign:'center' }}>
               <div style={{ fontSize:'2.4rem', fontWeight:900, color:'rgba(100,220,140,0.95)' }}>{customers}</div>
               <div style={{ fontSize:'0.65rem', color:'rgba(255,255,255,0.55)', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em' }}>Served</div>
+            </div>
+            <div style={{ width:'1px', background:'rgba(255,255,255,0.12)' }} />
+            <div style={{ textAlign:'center' }}>
+              <div style={{ fontSize:'2.4rem', fontWeight:900, color:'rgba(100,220,140,0.95)' }}>{bestServed}</div>
+              <div style={{ fontSize:'0.65rem', color:'rgba(255,255,255,0.55)', fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em' }}>Best</div>
+            </div>
+          </div>
+          {/* ⚠️⚠️ THIS IS WHERE THE GAME STOPS BEING DECORATION. Until now the mission
+              awarded nothing: a student saw a four-figure score and it went nowhere.
+              `gamePoints` rides on missionContext because the badge is not written until
+              they submit their observation, two screens later. */}
+          <div style={{ width:'100%', background:'rgba(100,220,140,0.1)', border:'1px solid rgba(100,220,140,0.3)', borderRadius:'14px', padding:'1rem 1.2rem', marginBottom:'0.85rem', textAlign:'center' }}>
+            <div style={{ fontSize:'0.7rem', fontWeight:700, color:'rgba(100,220,140,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:'0.3rem' }}>Game Points Earned</div>
+            <div style={{ fontSize:'3rem', fontWeight:800, color:'white', lineHeight:1 }}>{ptsForServed(bestServed)}</div>
+            <div style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.5)', marginTop:'0.2rem' }}>
+              from your best shift of {bestServed} {bestServed === 1 ? 'customer' : 'customers'}
             </div>
           </div>
           <div style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.11)', borderRadius:'14px', padding:'1rem 1.2rem', marginBottom:'0.85rem', textAlign:'left' }}>
@@ -410,7 +464,12 @@ export default function GorillaMission() {
             </p>
           </div>
 
-          <button onClick={() => { setSchlPhase('mcq'); setShowResult(false); setIsProcessingAnswer(false); }}
+          {/* 🚫 Do not move this to the badge screen. A student who closes the app after the
+              quiz would lose points they have already been shown. */}
+          <button onClick={() => {
+              setMissionContext(prev => ({ ...(prev || {}), gamePoints: ptsForServed(bestServed) }));
+              setSchlPhase('mcq'); setShowResult(false); setIsProcessingAnswer(false);
+            }}
             style={{ width:'100%', padding:'1.05rem', borderRadius:'40px', border:'none', background:'linear-gradient(to right,#2A8A40,#1E6A30)', color:'white', fontSize:'1.05rem', fontWeight:700, cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:'0.55rem' }}>
             {isEnglish ? 'Read the Story →' : 'Answer the Diet Question →'}
           </button>
