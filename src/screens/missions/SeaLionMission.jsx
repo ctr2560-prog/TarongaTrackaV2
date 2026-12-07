@@ -130,6 +130,51 @@ const STAGE_Q_STEM = {
   5: (n) => `You chose a ${n} for your enclosure. Which sentence provides the most logical, evidence-based justification for this design choice?`,
 };
 
+// ⚠️⚠️ WHAT A SEA LION ACTUALLY NEEDS, AND WHY THE POINTS ARE NOT THE WEIGHTED SCORE.
+//    The weighted score is E + W + 1.5*S, and S is both weighted highest AND the cheapest
+//    points on the board. Solved as a knapsack against the $320 budget, the BEST POSSIBLE
+//    BUILD scores 285 and is: Native Garden x3, Recycling Bin x3, Water Tank x2, Natural
+//    Filter x3, Water Filter, Canopy x3 — an enclosure with no water, nothing to haul out
+//    on, no enrichment and no food, for a sea lion. A balanced, sensible build scores 142,
+//    barely half. So the number on screen did not merely lack a ceiling; it rewarded the
+//    wrong answer, and a student optimising it was being taught the opposite of the lesson.
+// ✅ Badge points come from the ESSENTIALS, the BALANCE and SPENDING THE BUDGET instead.
+//    Under this, that solar-farm build earns 13 of 30 and a well-rounded one earns 30.
+// 🚫 Do not re-point this at the weighted score to "keep it simple".
+const ESSENTIALS = [
+  { key:'swim',  label:'Water to swim in',    ids:['pool-small','pool-large'],
+    missing:'Your sea lion has nowhere to swim.' },
+  { key:'haul',  label:'Somewhere to haul out', ids:['stone','stone-wall','pier'],
+    missing:'There is nowhere dry to rest out of the water.' },
+  { key:'play',  label:'Enrichment to play with', ids:['beach-ball','buoy-toy','slide'],
+    missing:'Nothing to play with - captive sea lions get bored without enrichment.' },
+  { key:'food',  label:'Somewhere to be fed',  ids:['fish-box','feed-bucket'],
+    missing:'No feeding station for the keepers to work from.' },
+];
+// Each category needs this much before the enclosure counts as balanced.
+const BALANCE_TARGET = 30;
+
+// ⚠️ 30 is the ceiling every game in Tracka Trek shares, against 100 for the writing and 20
+//    for the quiz. 🚫 Do not raise it here alone or the map becomes a points hunt.
+function gradeBuild(counts, budgetLeft) {
+  const met = ESSENTIALS.map(e => ({ ...e, ok: e.ids.some(id => (counts[id] || 0) > 0) }));
+  const sc = ITEMS.reduce((a, it) => {
+    const n = counts[it.id] || 0;
+    return { E: a.E + it.E*n, W: a.W + it.W*n, S: a.S + it.S*n };
+  }, { E:0, W:0, S:0 });
+
+  const essPts = met.filter(e => e.ok).length * 4;                       // 0-16
+  const weakest = Math.min(sc.E, sc.W, sc.S);
+  const balPts = Math.round(Math.min(1, weakest / BALANCE_TARGET) * 9);  // 0-9
+  const spent = BUDGET - budgetLeft;
+  // ⚠️ 80%, not 85%. A good build that sensibly held $50 back came to 84.4% and lost the
+  //    whole 5 points on the wrong side of a cliff, which reads as a bug rather than a
+  //    judgement. 🚫 Do not require the budget to be spent to the dollar: leaving a little
+  //    in reserve is a reasonable design decision, spending almost none of it is not.
+  const budPts = spent >= BUDGET * 0.80 ? 5 : spent >= BUDGET * 0.55 ? 3 : 0;
+  return { pts: essPts + balPts + budPts, met, sc, weakest, spent, essPts, balPts, budPts };
+}
+
 function calcScore(counts) {
   return ITEMS.reduce((a, it) => {
     const n = counts[it.id] || 0;
@@ -141,7 +186,7 @@ export default function SeaLionMission() {
   const { setCurrentScreen, classStage, classSubject } = useApp();
   const {
     currentAnimal, showResult, setShowResult, isCorrect,
-    setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion,
+    setIsProcessingAnswer, handleQuizAnswer, handleNextQuestion, setMissionContext,
   } = useStudent();
 
   const isEnglish = classSubject === 'english';
@@ -183,7 +228,6 @@ export default function SeaLionMission() {
   const [carousel,   setCarousel]   = useState(0);
   const [budget,     setBudget]     = useState(BUDGET);
   const [scoreOpen,  setScoreOpen]  = useState(false);
-  const [slsScore,   setSlsScore]   = useState(0);
   const [englishQ,   setEnglishQ]   = useState(null);
   const [hintsOpen,  setHintsOpen]  = useState(false);
 
@@ -366,9 +410,6 @@ export default function SeaLionMission() {
   }, []);
 
   const finishBuilding = () => {
-    const sc = calcScore(counts);
-    setSlsScore(Math.round(sc.E + sc.W + sc.S * 1.5));
-
     if (isEnglish) {
       // Pick the highest-scoring item they actually placed (by total score contribution)
       const placed = ITEMS.filter(it => (counts[it.id] || 0) > 0);
@@ -481,7 +522,11 @@ export default function SeaLionMission() {
   // ── Building ──────────────────────────────────────────────────────────────
   if (phase === 'building') {
     const sc = calcScore(counts);
-    const weighted = Math.round(sc.E + sc.W + sc.S * 1.5);
+    // ⚠️⚠️ THE HUD SHOWS THE SAME THING THE STUDENT IS GRADED ON. It used to show the
+    //    weighted score, which is maximised by an enclosure with no pool (see gradeBuild) —
+    //    so a student optimising the number on screen was being steered away from the one
+    //    on the results screen. 🚫 Never show a live score here that the ending does not use.
+    const live = gradeBuild(counts, budget);
     const selectedPlacement = selectedKey ? placements.find(p => p.key === selectedKey) : null;
     const selectedItem = selectedPlacement ? ITEMS.find(it => it.id === selectedPlacement.itemId) : null;
 
@@ -495,7 +540,7 @@ export default function SeaLionMission() {
           </div>
           <div style={{ padding:'8px 14px', borderRadius:14, border:'2px solid rgba(184,217,234,0.92)', background:'linear-gradient(180deg,#0b5b8d,#083f62)', color:'#fff6cf', fontWeight:900, fontSize:'0.88rem', boxShadow:'0 10px 24px rgba(0,0,0,0.18)', minWidth:180 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:12 }}>
-              <span>Total Score: <strong style={{ color:'white' }}>{weighted}</strong></span>
+              <span>Points: <strong style={{ color:'white' }}>{live.pts}</strong> / 30</span>
               <button onClick={() => setScoreOpen(o => !o)} style={{ width:30, height:30, borderRadius:'50%', background:'rgba(255,255,255,0.12)', border:'none', color:'#fff6cf', fontSize:'0.9rem', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:900 }}>
                 {scoreOpen ? '▲' : '▾'}
               </button>
@@ -505,6 +550,14 @@ export default function SeaLionMission() {
                 {[['Environment', sc.E, '#4ade80'],['Wellbeing', sc.W, '#60a5fa'],['Sustainability', sc.S, '#facc15']].map(([l,v,c]) => (
                   <div key={l} style={{ display:'flex', justifyContent:'space-between', padding:'4px 8px', borderRadius:8, background:'rgba(255,255,255,0.09)', fontSize:'0.72rem' }}>
                     <span>{l}</span><strong style={{ color:c }}>{v}</strong>
+                  </div>
+                ))}
+                {/* ⚠️ The checklist is here DURING the build, not only at the end — a student
+                    who has to finish before discovering their sea lion has no pool cannot act
+                    on it, and the budget is already spent. */}
+                {live.met.filter(e => !e.ok).map(e => (
+                  <div key={e.key} style={{ padding:'4px 8px', borderRadius:8, background:'rgba(255,224,138,0.14)', fontSize:'0.68rem', color:'#FFE08A' }}>
+                    Still needed: {e.label}
                   </div>
                 ))}
               </div>
@@ -722,15 +775,41 @@ export default function SeaLionMission() {
   // ── Done ──────────────────────────────────────────────────────────────────
   if (phase === 'done') {
     const sc = calcScore(counts);
+    const grade = gradeBuild(counts, budget);
     return (
       <div style={{ position:'fixed', inset:0, background:'linear-gradient(135deg,#10b981 0%,#059669 100%)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'2rem', color:'white', textAlign:'center', gap:'1.25rem' }}>
         <div style={{ fontSize:'3.5rem' }}>🦭✨</div>
         <h2 style={{ fontSize:'2rem', margin:0, color:'#fbf1cf', fontFamily:'var(--t-font-display)' }}>Sanctuary Built!</h2>
-        <div style={{ background:'rgba(255,255,255,0.15)', borderRadius:20, padding:'1rem 1.5rem', backdropFilter:'blur(8px)', border:'1px solid rgba(255,255,255,0.25)' }}>
-          <div style={{ fontSize:'0.75rem', fontWeight:700, opacity:0.78, letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:4 }}>Weighted Score</div>
-          <div style={{ fontSize:'2.8rem', fontWeight:900, lineHeight:1 }}>{slsScore}</div>
-          <div style={{ display:'flex', gap:12, justifyContent:'center', marginTop:8, fontSize:'0.78rem', opacity:0.85 }}>
-            <span>🌊 E: {sc.E}</span><span>💛 W: {sc.W}</span><span>♻️ S: {sc.S}</span>
+        {/* ⚠️⚠️ THE POINTS, AND WHY THEY WERE EARNED. This screen used to show one number
+            with no scale and no explanation — a student could not tell whether 154 was good,
+            and nothing told them they had left $63 unspent or built a solar farm with no
+            pool. For a mission whose whole task is JUSTIFYING design choices, this is where
+            the teaching lands. 🚫 Never show a score here without saying what produced it. */}
+        <div style={{ background:'rgba(255,255,255,0.16)', borderRadius:20, padding:'1rem 1.4rem', border:'1px solid rgba(255,255,255,0.3)', minWidth:300, maxWidth:380, width:'100%' }}>
+          <div style={{ fontSize:'0.72rem', fontWeight:800, opacity:0.8, letterSpacing:'0.12em', textTransform:'uppercase', marginBottom:2 }}>Game Points Earned</div>
+          <div style={{ fontSize:'3rem', fontWeight:900, lineHeight:1 }}>{grade.pts}<span style={{ fontSize:'1.1rem', fontWeight:700, opacity:0.6 }}> / 30</span></div>
+
+          <div style={{ textAlign:'left', marginTop:14, display:'flex', flexDirection:'column', gap:5 }}>
+            {grade.met.map(e => (
+              <div key={e.key} style={{ display:'flex', alignItems:'flex-start', gap:7, fontSize:'0.8rem', opacity: e.ok ? 1 : 0.92 }}>
+                <span style={{ flexShrink:0, width:16 }}>{e.ok ? '✓' : '✗'}</span>
+                <span>{e.ok ? e.label : <span style={{ color:'#FFE08A' }}>{e.missing}</span>}</span>
+              </div>
+            ))}
+            <div style={{ display:'flex', alignItems:'flex-start', gap:7, fontSize:'0.8rem', marginTop:4, borderTop:'1px solid rgba(255,255,255,0.22)', paddingTop:8 }}>
+              <span style={{ flexShrink:0, width:16 }}>{grade.balPts >= 9 ? '✓' : '•'}</span>
+              <span>Balance - environment {sc.E}, wellbeing {sc.W}, sustainability {sc.S}.{' '}
+                {grade.balPts >= 9
+                  ? 'All three well covered.'
+                  : `Your weakest area is only ${grade.weakest}; aim for ${BALANCE_TARGET} in each.`}
+              </span>
+            </div>
+            <div style={{ display:'flex', alignItems:'flex-start', gap:7, fontSize:'0.8rem' }}>
+              <span style={{ flexShrink:0, width:16 }}>{grade.budPts >= 5 ? '✓' : '•'}</span>
+              <span>Budget - spent ${grade.spent} of ${BUDGET}.{' '}
+                {grade.budPts >= 5 ? 'Good use of the money.' : `$${budget} left unspent.`}
+              </span>
+            </div>
           </div>
         </div>
         <div style={{ display:'flex', flexWrap:'wrap', gap:'0.5rem', justifyContent:'center', maxWidth:360 }}>
@@ -740,7 +819,13 @@ export default function SeaLionMission() {
             </span>
           ))}
         </div>
-        <button onClick={() => { setPhase('quiz'); setShowResult(false); setIsProcessingAnswer(false); }}
+        {/* 🚫 Do not move this to the badge screen. A student who closes the app after the
+            quiz would lose points they have already been shown. `selectAnimal` clears
+            missionContext, so one animal's score cannot leak into the next. */}
+        <button onClick={() => {
+            setMissionContext(prev => ({ ...(prev || {}), gamePoints: grade.pts }));
+            setPhase('quiz'); setShowResult(false); setIsProcessingAnswer(false);
+          }}
           style={{ padding:'1rem 2.5rem', borderRadius:30, border:'3px solid rgba(255,255,255,0.5)', background:'rgba(255,255,255,0.15)', color:'white', fontSize:'1.05rem', fontWeight:700, cursor:'pointer', letterSpacing:'0.05em', backdropFilter:'blur(6px)' }}>
           Answer the Question →
         </button>
