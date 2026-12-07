@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useStudent } from '../../context/StudentContext';
 import { getStageQuestions } from '../../utils/helpers';
@@ -10,36 +10,94 @@ const BUDGET = 320;
 const CATEGORIES = ['Environment', 'Wellbeing', 'Sustainability'];
 
 const ITEMS = [
-  { id:'pool-small',    name:'Small Pool',     cost:30,  cat:'Environment',   E:8,  W:3,  S:0,  max:3, icon:'Seal Game/small pool.png',     desc:'Expand the swim area.' },
-  { id:'pool-large',    name:'Large Pool',     cost:55,  cat:'Environment',   E:14, W:5,  S:1,  max:3, icon:'Seal Game/large pool.png',     desc:'A major habitat boost.' },
-  { id:'stone',         name:'Stone',          cost:18,  cat:'Environment',   E:7,  W:2,  S:0,  max:3, icon:'Seal Game/stone.png',          desc:'Natural rock shelter.' },
-  { id:'stone-wall',    name:'Stone Wall',     cost:22,  cat:'Environment',   E:9,  W:1,  S:0,  max:3, icon:'Seal Game/stone wall.png',     desc:'Defined habitat edge.' },
-  { id:'pier',          name:'Pier',           cost:26,  cat:'Environment',   E:11, W:4,  S:0,  max:3, icon:'Seal Game/pier.png',           desc:'Structured viewing deck.' },
-  { id:'beach-ball',   name:'Beach Ball',     cost:12,  cat:'Wellbeing',     E:1,  W:8,  S:0,  max:3, icon:'Seal Game/beach ball.png',     desc:'Play and enrichment.' },
-  { id:'buoy-toy',     name:'Buoy Toy',       cost:14,  cat:'Wellbeing',     E:1,  W:9,  S:0,  max:3, icon:'Seal Game/buoy toy.png',       desc:'Active swim toy.' },
-  { id:'slide',         name:'Slide',          cost:20,  cat:'Wellbeing',     E:2,  W:11, S:0,  max:3, icon:'Seal Game/slide.png',          desc:'Movement and play.' },
-  { id:'fish-box',     name:'Food Station',   cost:24,  cat:'Wellbeing',     E:0,  W:10, S:2,  max:3, icon:'Seal Game/fish box.png',       desc:'Feeding support.' },
-  { id:'feed-bucket',  name:'Feed Bucket',    cost:16,  cat:'Wellbeing',     E:0,  W:8,  S:1,  max:3, icon:'Seal Game/feed bucket.png',    desc:'Keeper feeding tools.' },
-  { id:'canopy',        name:'Canopy',         cost:28,  cat:'Sustainability', E:2,  W:4,  S:12, max:3, icon:'Seal Game/canopy.png',         desc:'Shade and smart design.' },
-  { id:'solar-panel',  name:'Solar Panel',    cost:24,  cat:'Sustainability', E:1,  W:1,  S:11, max:3, icon:'Seal Game/solar panel.png',   desc:'Clean energy boost.' },
-  { id:'solar-canopy', name:'Solar Canopy',   cost:32,  cat:'Sustainability', E:2,  W:3,  S:14, max:3, icon:'Seal Game/solar canopy.png',  desc:'Power plus shade.' },
-  { id:'wind-turbine', name:'Wind Turbine',   cost:34,  cat:'Sustainability', E:1,  W:0,  S:15, max:3, icon:'Seal Game/wind turbine.png',  desc:'Renewable power.' },
-  { id:'waterfilter',  name:'Water Filter',   cost:22,  cat:'Sustainability', E:1,  W:2,  S:10, max:3, icon:'Seal Game/waterfilter.png',    desc:'Cleaner pool systems.' },
-  { id:'natural-filter',name:'Natural Filter',cost:30,  cat:'Sustainability', E:4,  W:2,  S:13, max:3, icon:'Seal Game/natural filter.png', desc:'Eco water treatment.' },
-  { id:'water-tank',   name:'Water Tank',     cost:20,  cat:'Sustainability', E:1,  W:1,  S:9,  max:3, icon:'Seal Game/water tank.png',     desc:'Store and reuse water.' },
-  { id:'recycling-bin',name:'Recycling Bin',  cost:10,  cat:'Sustainability', E:1,  W:0,  S:6,  max:3, icon:'Seal Game/recycling bin.png',  desc:'Waste reduction.' },
-  { id:'native-garden',name:'Native Garden',  cost:18,  cat:'Sustainability', E:5,  W:2,  S:8,  max:3, icon:'Seal Game/native garden.png',  desc:'Habitat-friendly planting.' },
+  { id:'pool-small',    name:'Small Pool',     cost:30,  cat:'Environment',   E:8,  W:3,  S:0,  max:3, icon:'/seal-game/small-pool.webp',     desc:'Expand the swim area.' },
+  { id:'pool-large',    name:'Large Pool',     cost:55,  cat:'Environment',   E:14, W:5,  S:1,  max:3, icon:'/seal-game/large-pool.webp',     desc:'A major habitat boost.' },
+  { id:'stone',         name:'Stone',          cost:18,  cat:'Environment',   E:7,  W:2,  S:0,  max:3, icon:'/seal-game/stone.webp',          desc:'Natural rock shelter.' },
+  { id:'stone-wall',    name:'Stone Wall',     cost:22,  cat:'Environment',   E:9,  W:1,  S:0,  max:3, icon:'/seal-game/stone-wall.webp',     desc:'Defined habitat edge.' },
+  { id:'pier',          name:'Pier',           cost:26,  cat:'Environment',   E:11, W:4,  S:0,  max:3, icon:'/seal-game/pier.webp',           desc:'Structured viewing deck.' },
+  { id:'beach-ball',   name:'Beach Ball',     cost:12,  cat:'Wellbeing',     E:1,  W:8,  S:0,  max:3, icon:'/seal-game/beach-ball.webp',     desc:'Play and enrichment.' },
+  { id:'buoy-toy',     name:'Buoy Toy',       cost:14,  cat:'Wellbeing',     E:1,  W:9,  S:0,  max:3, icon:'/seal-game/buoy-toy.webp',       desc:'Active swim toy.' },
+  { id:'slide',         name:'Slide',          cost:20,  cat:'Wellbeing',     E:2,  W:11, S:0,  max:3, icon:'/seal-game/slide.webp',          desc:'Movement and play.' },
+  { id:'fish-box',     name:'Food Station',   cost:24,  cat:'Wellbeing',     E:0,  W:10, S:2,  max:3, icon:'/seal-game/fish-box.webp',       desc:'Feeding support.' },
+  { id:'feed-bucket',  name:'Feed Bucket',    cost:16,  cat:'Wellbeing',     E:0,  W:8,  S:1,  max:3, icon:'/seal-game/feed-bucket.webp',    desc:'Keeper feeding tools.' },
+  { id:'canopy',        name:'Canopy',         cost:28,  cat:'Sustainability', E:2,  W:4,  S:12, max:3, icon:'/seal-game/canopy.webp',         desc:'Shade and smart design.' },
+  { id:'solar-panel',  name:'Solar Panel',    cost:24,  cat:'Sustainability', E:1,  W:1,  S:11, max:3, icon:'/seal-game/solar-panel.webp',   desc:'Clean energy boost.' },
+  { id:'solar-canopy', name:'Solar Canopy',   cost:32,  cat:'Sustainability', E:2,  W:3,  S:14, max:3, icon:'/seal-game/solar-canopy.webp',  desc:'Power plus shade.' },
+  { id:'wind-turbine', name:'Wind Turbine',   cost:34,  cat:'Sustainability', E:1,  W:0,  S:15, max:3, icon:'/seal-game/wind-turbine.webp',  desc:'Renewable power.' },
+  { id:'waterfilter',  name:'Water Filter',   cost:22,  cat:'Sustainability', E:1,  W:2,  S:10, max:3, icon:'/seal-game/waterfilter.webp',    desc:'Cleaner pool systems.' },
+  { id:'natural-filter',name:'Natural Filter',cost:30,  cat:'Sustainability', E:4,  W:2,  S:13, max:3, icon:'/seal-game/natural-filter.webp', desc:'Eco water treatment.' },
+  { id:'water-tank',   name:'Water Tank',     cost:20,  cat:'Sustainability', E:1,  W:1,  S:9,  max:3, icon:'/seal-game/water-tank.webp',     desc:'Store and reuse water.' },
+  { id:'recycling-bin',name:'Recycling Bin',  cost:10,  cat:'Sustainability', E:1,  W:0,  S:6,  max:3, icon:'/seal-game/recycling-bin.webp',  desc:'Waste reduction.' },
+  { id:'native-garden',name:'Native Garden',  cost:18,  cat:'Sustainability', E:5,  W:2,  S:8,  max:3, icon:'/seal-game/native-garden.webp',  desc:'Habitat-friendly planting.' },
 ];
 
-// Slot positions (% of world) per zone - used as default drop positions
-const SLOTS = {
-  pool:           [{ x:27, y:52, w:22 },{ x:22, y:56, w:28 },{ x:30, y:48, w:34 }],
-  land:           [{ x:62, y:44, w:11 },{ x:68, y:48, w:10 },{ x:58, y:52, w:11 }],
-  rocks:          [{ x:79, y:36, w:7  },{ x:85, y:42, w:7  },{ x:82, y:50, w:8  }],
-  toys:           [{ x:10, y:46, w:5  },{ x:15, y:43, w:5  },{ x:8,  y:52, w:5  }],
-  food:           [{ x:30, y:18, w:8  },{ x:38, y:18, w:8  },{ x:44, y:20, w:8  }],
-  sustainability: [{ x:70, y:16, w:9  },{ x:79, y:16, w:9  },{ x:86, y:20, w:9  }],
+// ──────────────────────────────────────────────────────────────────────────
+// ⚠️⚠️ EVERYTHING IS POSITIONED IN *PICTURE* COORDINATES, NOT IN % OF THE BOX.
+//    This replaced a SLOTS table of percentages of the world element, and that table could
+//    not work: the backdrop is drawn `cover`, so the picture is cropped differently as the
+//    element's shape changes. The same y:18% sat in the sand on a wide laptop and
+//    somewhere else entirely on a phone — which is why the food station and every
+//    sustainability item ended up perched on top of the boundary wall.
+// 🚫 Never position anything in this scene as a % of the world element. Use `u, v`
+//    (0..1 of the backdrop) and convert with `toEl` at render time.
+const SCENE_AR = 1536 / 1024;   // the backdrop's own aspect ratio
+
+// ⚠️ The sand is a TRAPEZOID because the ground is painted in perspective: narrow where it
+//    meets the back wall, wide at the front. A rectangle here puts items in the harbour at
+//    the back corners. Measured off background.webp.
+const SAND = { vBack:0.42, vFront:0.90, uBackL:0.21, uBackR:0.85, uFrontL:0.06, uFrontR:0.95 };
+
+const sandDepth = (v) => Math.max(0, Math.min(1, (v - SAND.vBack) / (SAND.vFront - SAND.vBack)));
+const sandU = (v) => {
+  const t = sandDepth(v);
+  return [SAND.uBackL + (SAND.uFrontL - SAND.uBackL) * t,
+          SAND.uBackR + (SAND.uFrontR - SAND.uBackR) * t];
 };
+// ⚠️ Depth scaling is what stops the enclosure reading as a flat sticker sheet: something
+//    against the back wall is further away, so it is drawn smaller than the same object at
+//    the front. 🚫 Do not flatten this to 1 — a stone at the back would then be the size of
+//    a stone at the student's feet.
+const depthScale = (v) => 0.70 + 0.5 * sandDepth(v);
+
+const clampToSand = (u, v) => {
+  const vv = Math.max(SAND.vBack, Math.min(SAND.vFront, v));
+  const [uL, uR] = sandU(vv);
+  return { u: Math.max(uL, Math.min(uR, u)), v: vv };
+};
+
+// ⚠️⚠️ DRAWN WIDTH AS A FRACTION OF THE BACKDROP, at mid depth. These are the RELATIVE
+//    SIZES OF REAL THINGS and they are the only thing making the scene legible: before
+//    this, a stone was the same size as the sea lion and a solar panel was bigger than her.
+// 🚫 Do not tune one of these to "fill a gap" in the layout. Fix the layout.
+const ITEM_W = {
+  'pool-small':0.22, 'pool-large':0.34, 'stone':0.09,  'stone-wall':0.30, 'pier':0.17,
+  'beach-ball':0.05, 'buoy-toy':0.055,  'slide':0.09,  'fish-box':0.10,   'feed-bucket':0.065,
+  'canopy':0.19,     'solar-panel':0.11,'solar-canopy':0.12,'wind-turbine':0.085,
+  'waterfilter':0.075,'natural-filter':0.15,'water-tank':0.075,'recycling-bin':0.05,
+  'native-garden':0.13,
+};
+
+// Where a newly bought item lands. ⚠️ It only has to be SOMEWHERE SENSIBLE AND CLEAR — the
+// student drags it wherever they want afterwards, which is the whole point of the game.
+// 🚫 It must never refuse to place something. The old code returned early once a zone's
+//    three slots were used, so nine sustainability items competed for three places and every
+//    tap after the third did nothing at all: no message, budget untouched, card still
+//    showing 1/3. Sustainability is the category this mission is actually teaching.
+function dropSpot(existing) {
+  for (let row = 0; row < 7; row++) {
+    const v = SAND.vBack + 0.05 + (SAND.vFront - SAND.vBack - 0.1) * (row / 6);
+    const [uL, uR] = sandU(v);
+    for (let col = 0; col < 6; col++) {
+      const u = uL + (uR - uL) * ((col + 0.5) / 6);
+      // ⚠️ u is multiplied by the aspect ratio so "far enough apart" means the same
+      //    distance on screen horizontally as vertically.
+      if (existing.every(p => Math.hypot((p.u - u) * SCENE_AR, p.v - v) > 0.17)) return { u, v };
+    }
+  }
+  const v = (SAND.vBack + SAND.vFront) / 2;
+  const [uL, uR] = sandU(v);
+  return clampToSand(uL + Math.random() * (uR - uL), v);
+}
 
 // Per-item justification data for English dynamic MCQ
 const ITEM_JUSTIFICATIONS = {
@@ -72,14 +130,6 @@ const STAGE_Q_STEM = {
   5: (n) => `You chose a ${n} for your enclosure. Which sentence provides the most logical, evidence-based justification for this design choice?`,
 };
 
-function getZone(item) {
-  if (item.id.startsWith('pool')) return 'pool';
-  if (item.id === 'stone') return 'rocks';
-  if (item.id === 'stone-wall' || item.id === 'pier') return 'land';
-  if (item.cat === 'Wellbeing') return (item.id === 'fish-box' || item.id === 'feed-bucket') ? 'food' : 'toys';
-  return 'sustainability';
-}
-
 function calcScore(counts) {
   return ITEMS.reduce((a, it) => {
     const n = counts[it.id] || 0;
@@ -101,8 +151,8 @@ export default function SeaLionMission() {
 
   useEffect(() => {
     const srcs = [
-      '/Seal Game/background.png',
-      'Seal Game/seal.png',
+      '/seal-game/background.webp',
+      '/seal-game/seal.webp',
       'images/sea-lion.jpg',
       'images/logo.png',
       ...ITEMS.map(it => it.icon),
@@ -126,7 +176,7 @@ export default function SeaLionMission() {
 
   const [phase,      setPhase]      = useState('intro');
   const [counts,     setCounts]     = useState(() => Object.fromEntries(ITEMS.map(it => [it.id, 0])));
-  // placements: flat array of { key, itemId, zone, x, y, w, rotation }
+  // placements: flat array of { key, itemId, u, v, rotation } in PICTURE coordinates
   const [placements, setPlacements] = useState([]);
   const [selectedKey, setSelectedKey] = useState(null);
   const [cat,        setCat]        = useState('Environment');
@@ -145,6 +195,64 @@ export default function SeaLionMission() {
   const displayCorrectIdx = (isEnglish && englishQ) ? englishQ.correct : correctAnswerIndex;
   const displayFact = (isEnglish && englishQ) ? englishQ.fact : fact;
 
+  // Drag state (ref to avoid re-renders during drag)
+  const worldRef = useRef(null);
+  const dragRef  = useRef({ activeKey: null, offsetU: 0, offsetV: 0, hasMoved: false });
+
+  // ⚠️⚠️ WHERE THE PICTURE ACTUALLY IS INSIDE THE BOX. The backdrop is `cover`, so it is
+  //    scaled to fill and then cropped on whichever axis has slack. Without measuring that,
+  //    a point in the picture cannot be turned into a point on screen, and the enclosure
+  //    only lines up at one window shape. This is the fix for items landing on the wall.
+  const [worldBox, setWorldBox] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = worldRef.current;
+    if (!el || phase !== 'building') return;
+    const read = () => setWorldBox({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phase]);
+
+  const scene = useMemo(() => {
+    const { w, h } = worldBox;
+    if (!w || !h) return null;
+    const wide = w / h > SCENE_AR;          // box wider than the picture: crop top & bottom
+    const rw = wide ? w : h * SCENE_AR;     // rendered picture size, in px
+    const rh = wide ? w / SCENE_AR : h;
+    return { w, h, rw, rh, ox: (w - rw) / 2, oy: (h - rh) / 2 };
+  }, [worldBox]);
+
+  // picture (u,v) -> CSS % of the world element
+  const toEl = useCallback((u, v) => scene
+    ? { left: ((scene.ox + u * scene.rw) / scene.w) * 100, top: ((scene.oy + v * scene.rh) / scene.h) * 100 }
+    : { left: u * 100, top: v * 100 }, [scene]);
+  // px inside the world element -> picture (u,v)
+  const toImg = useCallback((px, py) => scene
+    ? { u: (px - scene.ox) / scene.rw, v: (py - scene.oy) / scene.rh }
+    : { u: 0.5, v: 0.6 }, [scene]);
+  // an item's drawn width, as a CSS % of the world element
+  const widthPct = useCallback((itemId, v) => scene
+    ? ((ITEM_W[itemId] || 0.1) * depthScale(v) * scene.rw / scene.w) * 100
+    : (ITEM_W[itemId] || 0.1) * 100, [scene]);
+
+  const catItems  = ITEMS.filter(it => it.cat === cat);
+  const pageSize  = 5;
+  const pageCount = Math.ceil(catItems.length / pageSize);
+  const visible   = catItems.slice(carousel * pageSize, carousel * pageSize + pageSize);
+
+  // ⚠️ The only two things that can stop a student building are the BUDGET and the item's
+  //    own max. 🚫 Do not reintroduce a limit on how many things fit in the enclosure — the
+  //    old one refused silently and the student had no way to find out why.
+
+  // ⚠️ The biggest pool on the sand is her home. 🚫 Keep this a plain derived value — it
+  //    has to change the moment a pool is added, dragged or removed.
+  const home = useMemo(() => {
+    const pools = placements.filter(p => p.itemId === 'pool-large' || p.itemId === 'pool-small');
+    if (!pools.length) return null;
+    return pools.reduce((a, b) => (ITEM_W[b.itemId] > ITEM_W[a.itemId] ? b : a));
+  }, [placements]);
+
   // Seal animation
   const sealRef     = useRef(null);
   const swimTickRef = useRef(0);
@@ -153,39 +261,46 @@ export default function SeaLionMission() {
     const id = setInterval(() => {
       swimTickRef.current += 0.035;
       const t = swimTickRef.current;
-      const x = 37 + Math.cos(t) * 7.5;
-      const y = 44 + Math.sin(t * 1.28) * 5.4;
-      const r = Math.sin(t) * 14;
-      if (sealRef.current) {
-        sealRef.current.style.left = `${x}%`;
-        sealRef.current.style.top  = `${y}%`;
-        sealRef.current.style.transform = `translate(-50%,-50%) rotate(${r}deg)`;
+      // ⚠️ The sea lion wanders in picture coordinates, like everything else. She used to
+      //    drift on a fixed % of the element and so left the enclosure entirely whenever the
+      //    window was not laptop-shaped.
+      // ⚠️⚠️ SHE SWIMS IN THE POOL THE STUDENT BUILT. Before this she ignored the build
+      //    completely and shuffled across bare sand in front of it, which quietly told a
+      //    child that nothing they chose made any difference to the animal. With no pool yet
+      //    she hauls out on the sand, which is also what a real sea lion does.
+      let u, v;
+      if (home) {
+        const rx = ITEM_W[home.itemId] * depthScale(home.v) * 0.3;
+        v = home.v + Math.sin(t * 1.28) * rx * 0.5;
+        u = home.u + Math.cos(t) * rx;
+      } else {
+        v = 0.60 + Math.sin(t * 1.28) * 0.12;
+        const [uL, uR] = sandU(v);
+        u = (uL + uR) / 2 + Math.cos(t) * (uR - uL) * 0.3;
       }
+      const sc = scene;
+      const el = sealRef.current;
+      if (!sc || !el) return;
+      el.style.left  = `${((sc.ox + u * sc.rw) / sc.w) * 100}%`;
+      el.style.top   = `${((sc.oy + v * sc.rh) / sc.h) * 100}%`;
+      el.style.width = `${(0.10 * depthScale(v) * sc.rw / sc.w) * 100}%`;
+      el.style.transform = `translate(-50%,-50%) rotate(${Math.sin(t) * 9}deg) scaleX(${Math.cos(t) < 0 ? -1 : 1})`;
     }, 90);
     return () => clearInterval(id);
-  }, [phase]);
-
-  // Drag state (ref to avoid re-renders during drag)
-  const worldRef = useRef(null);
-  const dragRef  = useRef({ activeKey: null, offsetX: 0, offsetY: 0, hasMoved: false });
-
-  const catItems  = ITEMS.filter(it => it.cat === cat);
-  const pageSize  = 5;
-  const pageCount = Math.ceil(catItems.length / pageSize);
-  const visible   = catItems.slice(carousel * pageSize, carousel * pageSize + pageSize);
+    // ⚠️ `scene` is a dependency on purpose: the swim path is in picture coordinates, so it
+    //    has to be recomputed when the window changes shape. Resizes are rare, and a
+    //    restarted interval is cheaper than a ref the React compiler will not allow.
+  }, [phase, scene, home]);
 
   const useItem = useCallback((item) => {
     if (budget < item.cost) return;
     if ((counts[item.id] || 0) >= item.max) return;
-    const zone = getZone(item);
-    const slotList = SLOTS[zone];
-    const placedInZone = placements.filter(p => p.zone === zone);
-    if (placedInZone.length >= slotList.length) return;
-    const slot = slotList[placedInZone.length];
+    const { u, v } = dropSpot(placements);
     const key = `${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setCounts(c => ({ ...c, [item.id]: (c[item.id] || 0) + 1 }));
     setBudget(b => b - item.cost);
-    setPlacements(ps => [...ps, { key, itemId: item.id, zone, x: slot.x, y: slot.y, w: slot.w, rotation: 0 }]);
+    setPlacements(ps => [...ps, { key, itemId: item.id, u, v, rotation: 0 }]);
+    setSelectedKey(key);
   }, [budget, counts, placements]);
 
   const removeItem = useCallback((item) => {
@@ -223,25 +338,26 @@ export default function SeaLionMission() {
   const handlePlacementPointerDown = useCallback((e, key) => {
     if (!worldRef.current) return;
     const rect = worldRef.current.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * 100;
-    const py = ((e.clientY - rect.top) / rect.height) * 100;
+    const { u, v } = toImg(e.clientX - rect.left, e.clientY - rect.top);
     const pl = placements.find(p => p.key === key);
     if (!pl) return;
-    dragRef.current = { activeKey: key, offsetX: pl.x - px, offsetY: pl.y - py, hasMoved: false };
+    dragRef.current = { activeKey: key, offsetU: pl.u - u, offsetV: pl.v - v, hasMoved: false };
     setSelectedKey(key);
     e.preventDefault();
     e.stopPropagation();
-  }, [placements]);
+  }, [placements, toImg]);
 
+  // ⚠️ Dragging is clamped to the SAND, not to the element. A student could previously drag
+  //    a pool into the harbour or up into the sky, because the clamp was 2-98% of the box.
   const handleWorldPointerMove = useCallback((e) => {
     if (!dragRef.current.activeKey || !worldRef.current) return;
     const rect = worldRef.current.getBoundingClientRect();
-    const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100 + dragRef.current.offsetX));
-    const y = Math.max(2, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100 + dragRef.current.offsetY));
+    const raw = toImg(e.clientX - rect.left, e.clientY - rect.top);
+    const { u, v } = clampToSand(raw.u + dragRef.current.offsetU, raw.v + dragRef.current.offsetV);
     dragRef.current.hasMoved = true;
     const ak = dragRef.current.activeKey;
-    setPlacements(ps => ps.map(p => p.key === ak ? { ...p, x, y } : p));
-  }, []);
+    setPlacements(ps => ps.map(p => p.key === ak ? { ...p, u, v } : p));
+  }, [toImg]);
 
   const handleWorldPointerUp = useCallback(() => {
     dragRef.current.activeKey = null;
@@ -400,7 +516,9 @@ export default function SeaLionMission() {
               Finish Building ✓
             </button>
             <button onClick={() => setCurrentScreen('map')}
-              style={{ padding:'8px 14px', borderRadius:12, border:'1px solid rgba(255,255,255,0.3)', background:'rgba(255,255,255,0.15)', color:'white', fontWeight:700, fontSize:'0.82rem', cursor:'pointer' }}>
+              // ⚠️ Solid, not translucent white. This sits over the bright harbour sky, where
+              //    white-on-15%-white was close to invisible.
+              style={{ padding:'8px 14px', borderRadius:12, border:'2px solid rgba(184,217,234,0.92)', background:'linear-gradient(180deg,#0b5b8d,#083f62)', color:'#fff6cf', fontWeight:800, fontSize:'0.82rem', cursor:'pointer', boxShadow:'0 10px 24px rgba(0,0,0,0.18)' }}>
               ← Back
             </button>
           </div>
@@ -413,7 +531,7 @@ export default function SeaLionMission() {
           onPointerUp={handleWorldPointerUp}
           onPointerLeave={handleWorldPointerUp}
           onClick={(e) => { if (e.target === worldRef.current) setSelectedKey(null); }}
-          style={{ position:'absolute', top:12, left:12, right:12, bottom:158, borderRadius:24, overflow:'hidden', border:'1px solid rgba(255,255,255,0.42)', boxShadow:'0 24px 40px rgba(56,84,45,0.16)', backgroundImage:'url("Seal Game/background.png")', backgroundSize:'cover', backgroundPosition:'center', touchAction:'none' }}
+          style={{ position:'absolute', top:12, left:12, right:12, bottom:158, borderRadius:24, overflow:'hidden', border:'1px solid rgba(255,255,255,0.42)', boxShadow:'0 24px 40px rgba(56,84,45,0.16)', backgroundImage:'url("/seal-game/background.webp")', backgroundSize:'cover', backgroundPosition:'center', touchAction:'none' }}
         >
           {/* Title banner */}
           <div style={{ position:'absolute', top:14, left:'50%', transform:'translateX(-50%)', textAlign:'center', zIndex:16, pointerEvents:'none' }}>
@@ -424,10 +542,14 @@ export default function SeaLionMission() {
             </div>
           </div>
 
-          {/* Placed items - draggable + rotatable */}
-          {placements.map((pl) => {
+          {/* ⚠️ Painted BACK TO FRONT. Items are sorted by depth so something nearer the
+              student always overlaps something further away, instead of whichever happened
+              to be bought last sitting on top. This is also what stopped the small pool
+              disappearing completely underneath the large one. */}
+          {[...placements].sort((a, b) => a.v - b.v).map((pl) => {
             const item = ITEMS.find(it => it.id === pl.itemId);
             const isSelected = selectedKey === pl.key;
+            const pos = toEl(pl.u, pl.v);
             return (
               <div
                 key={pl.key}
@@ -440,12 +562,12 @@ export default function SeaLionMission() {
                 }}
                 style={{
                   position: 'absolute',
-                  left: `${pl.x}%`,
-                  top: `${pl.y}%`,
-                  width: `${pl.w}%`,
+                  left: `${pos.left}%`,
+                  top: `${pos.top}%`,
+                  width: `${widthPct(pl.itemId, pl.v)}%`,
                   transform: `translate(-50%,-50%) rotate(${pl.rotation}deg)`,
                   cursor: 'grab',
-                  zIndex: isSelected ? 8 : 3,
+                  zIndex: isSelected ? 12 : 3 + Math.round(sandDepth(pl.v) * 6),
                   touchAction: 'none',
                   userSelect: 'none',
                 }}
@@ -470,8 +592,10 @@ export default function SeaLionMission() {
           })}
 
           {/* Sea lion - above placed items */}
-          <img ref={sealRef} src="Seal Game/seal.png" alt="Sea lion"
-            style={{ position:'absolute', width:110, left:'37%', top:'44%', transform:'translate(-50%,-50%)', filter:'drop-shadow(0 10px 12px rgba(0,0,0,0.2))', pointerEvents:'none', zIndex:5 }} />
+          {/* ⚠️ Size and position are written by the swim loop above, in picture coordinates.
+              🚫 Do not put a px width back on this — it would stop scaling with the scene. */}
+          <img ref={sealRef} src="/seal-game/seal.webp" alt="Sea lion"
+            style={{ position:'absolute', width:'10%', left:'37%', top:'60%', transform:'translate(-50%,-50%)', filter:'drop-shadow(0 8px 10px rgba(0,0,0,0.28))', pointerEvents:'none', zIndex:20 }} />
 
         </div>
 
@@ -528,8 +652,13 @@ export default function SeaLionMission() {
                 </button>
               ))}
             </div>
-            {/* Carousel */}
-            <div style={{ display:'grid', gridTemplateColumns:'40px 1fr 40px', gap:8, alignItems:'center' }}>
+            {/* ⚠️ The right-hand inset clears Dr. Cam. The help avatar is a FIXED element in
+                the bottom-right of every mission screen, and it covered the lower half of the
+                "next page" arrow — on the Sustainability tab, the only one with a second
+                page, the control for reaching the other four features could barely be hit.
+                🚫 A margin on the arrow itself does nothing: it is the last flex child, so
+                   the margin stretches the row instead of moving the button. */}
+            <div style={{ display:'grid', gridTemplateColumns:'40px 1fr 40px', gap:8, alignItems:'center', paddingRight:66 }}>
               <button onClick={() => setCarousel(c => Math.max(0, c-1))} disabled={carousel === 0}
                 style={{ width:40, height:40, borderRadius:12, background:'linear-gradient(180deg,#0d5f94,#083d62)', color:'white', border:'none', fontSize:'1.2rem', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', opacity:carousel===0?0.4:1 }}>‹</button>
               <div style={{ overflow:'hidden' }}>
@@ -539,8 +668,6 @@ export default function SeaLionMission() {
                     const afford = budget >= item.cost;
                     const full   = count >= item.max;
                     const active = count > 0;
-                    const zone   = getZone(item);
-                    const zoneFull = placements.filter(p => p.zone === zone).length >= SLOTS[zone].length;
                     return (
                       <div key={item.id} style={{ padding:'6px 6px 7px', borderRadius:13, border:`2px solid ${active ? '#4dd96f' : 'rgba(184,217,234,0.92)'}`, background:'linear-gradient(180deg,rgba(255,255,255,0.34),transparent 22%), linear-gradient(180deg,#fff6d8,#f4de9a)', color:'#19353d', boxShadow:active ? 'inset 0 4px 0 rgba(255,255,255,0.42), 0 0 0 3px rgba(77,217,111,0.22)' : 'inset 0 4px 0 rgba(255,255,255,0.42)', opacity:(!afford && !active) ? 0.55 : 1 }}>
                         <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4, fontSize:'0.67rem', fontWeight:900 }}>
@@ -549,14 +676,26 @@ export default function SeaLionMission() {
                         </div>
                         <img src={item.icon} alt={item.name} style={{ width:'100%', height:40, objectFit:'contain', display:'block', marginBottom:4, borderRadius:8, background:'linear-gradient(180deg,rgba(255,255,255,0.24),transparent 18%), linear-gradient(180deg,#d8efac,#edd69c)', border:'1px solid rgba(22,52,60,0.08)', padding:3 }} />
                         <div style={{ fontSize:'0.5rem', color:'#5b4b24', marginBottom:3, minHeight:12, lineHeight:1.2 }}>{item.desc}</div>
-                        <div style={{ fontSize:'0.48rem', color:'#4f655f', fontWeight:800, marginBottom:4 }}>
-                          E {item.E} · W {item.W} · S {item.S}
+                        {/* ⚠️⚠️ NAMED, AND ONLY WHAT THIS ITEM ACTUALLY DOES. This read
+                            "E 8 · W 3 · S 0" — three unexplained initials and a zero that
+                            carried no information. A student choosing between nineteen
+                            features had no way to tell what any of them was FOR, which is
+                            the entire decision this mission is asking them to make.
+                            🚫 Do not put the zeros back to keep the rows aligned. */}
+                        <div style={{ fontSize:'0.52rem', color:'#4f655f', fontWeight:800, marginBottom:4, minHeight:12, display:'flex', gap:6, flexWrap:'wrap' }}>
+                          {[['Environment', item.E, '#2f7d4f'], ['Wellbeing', item.W, '#b5651d'], ['Sustainability', item.S, '#1d6f9c']]
+                            .filter(([, n]) => n > 0)
+                            .sort((a, b) => b[1] - a[1])
+                            .slice(0, 2)
+                            .map(([label, n, col]) => (
+                              <span key={label} style={{ color:col, whiteSpace:'nowrap' }}>{label} +{n}</span>
+                            ))}
                         </div>
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:4 }}>
                           <span style={{ padding:'2px 7px', borderRadius:999, background:'#0f4d77', color:'white', fontSize:'0.63rem', fontWeight:900 }}>{count}/{item.max}</span>
                           <div style={{ display:'flex', gap:4 }}>
-                            <button onClick={() => useItem(item)} disabled={!afford || full || zoneFull}
-                              style={{ padding:'4px 7px', borderRadius:7, border:'none', background:'linear-gradient(180deg,#ffe178,#edae25)', color:'#173845', fontWeight:900, fontSize:'0.62rem', cursor:'pointer', opacity:(!afford||full||zoneFull)?0.4:1 }}>Use</button>
+                            <button onClick={() => useItem(item)} disabled={!afford || full}
+                              style={{ padding:'4px 7px', borderRadius:7, border:'none', background:'linear-gradient(180deg,#ffe178,#edae25)', color:'#173845', fontWeight:900, fontSize:'0.62rem', cursor:'pointer', opacity:(!afford||full)?0.4:1 }}>Use</button>
                             <button onClick={() => removeItem(item)} disabled={count === 0}
                               style={{ padding:'4px 6px', borderRadius:7, border:'none', background:'linear-gradient(180deg,#ffd8a3,#f2ae58)', color:'#173845', fontWeight:900, fontSize:'0.62rem', cursor:'pointer', opacity:count===0?0.4:1 }}>−</button>
                           </div>
@@ -566,6 +705,10 @@ export default function SeaLionMission() {
                   })}
                 </div>
               </div>
+              {/* ⚠️ `marginRight` clears Dr. Cam. The help avatar is a fixed, floating element
+                  in the bottom-right corner of every mission screen, and it sat directly on
+                  top of this arrow — so on the Sustainability tab, which is the only one with
+                  a second page, the control for reaching it could not be tapped. */}
               <button onClick={() => setCarousel(c => Math.min(pageCount-1, c+1))} disabled={carousel >= pageCount-1}
                 style={{ width:40, height:40, borderRadius:12, background:'linear-gradient(180deg,#0d5f94,#083d62)', color:'white', border:'none', fontSize:'1.2rem', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', opacity:carousel>=pageCount-1?0.4:1 }}>›</button>
             </div>
