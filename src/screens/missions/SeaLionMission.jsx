@@ -863,7 +863,7 @@ export default function SeaLionMission() {
       )}
 
       {!showResult && (
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'600px', margin:'0 auto', width:'100%' }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 600px) / 2))', paddingRight:'max(1rem, calc((100% - 600px) / 2))' }}>
           <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.2rem', boxShadow:'0 8px 32px rgba(0,0,0,0.08)', marginBottom:'1rem' }}>
             <h2 style={{ fontSize:'1.2rem', fontWeight:700, color:'var(--jungle-deep)', marginBottom:'0.3rem' }}>{isEnglish ? 'Enclosure Design Question' : 'Sea Lion Sustainability'}</h2>
             <p style={{ fontSize:'0.85rem', color:'#555', margin:0 }}>{isEnglish ? 'Think about your enclosure design and answer the question below.' : 'Use what you\'ve observed to answer the question below.'}</p>

@@ -511,7 +511,7 @@ export default function GorillaMission() {
           </div>
         )}
         {!showResult && mcqQ && (
-          <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'600px', margin:'0 auto', width:'100%', position:'relative', zIndex:1 }}>
+          <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 600px) / 2))', paddingRight:'max(1rem, calc((100% - 600px) / 2))', position:'relative', zIndex:1 }}>
             <div style={{ background:'rgba(255,255,255,0.08)', border:'1px solid rgba(255,255,255,0.15)', borderRadius:'var(--t-r-md)', padding:'1.2rem', marginBottom:'1rem', backdropFilter:'blur(8px)' }}>
               <p style={{ fontSize:'0.65rem', fontWeight:800, color:'rgba(100,220,140,0.85)', textTransform:'uppercase', letterSpacing:'0.12em', margin:'0 0 0.35rem' }}>
                 {isEnglish ? 'Reading Comprehension' : classSubject === 'maths' ? 'Gorilla Maths Challenge' : 'Gorilla Diet Challenge'}

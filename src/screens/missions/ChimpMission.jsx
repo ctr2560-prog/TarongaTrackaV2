@@ -161,7 +161,7 @@ export default function ChimpMission() {
       )}
 
       {!showResult && (
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'0.7rem 0.9rem 0.9rem', maxWidth:'600px', margin:'0 auto', width:'100%', position:'relative', zIndex:1 }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'0.7rem', paddingBottom:'0.9rem', paddingLeft:'max(0.9rem, calc((100% - 600px) / 2))', paddingRight:'max(0.9rem, calc((100% - 600px) / 2))', position:'relative', zIndex:1 }}>
 
           <div style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.13)', borderRadius:'16px', padding:'0.9rem 1rem', marginBottom:'0.7rem', backdropFilter:'blur(8px)' }}>
             <button onClick={() => setBriefOpen(o => !o)}

@@ -155,7 +155,7 @@ export default function DingoMission() {
     return (
       <div style={{ position:'fixed', inset:0, background:'#2C1A0E', display:'flex', flexDirection:'column' }}>
         <Header />
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'560px', margin:'0 auto', width:'100%' }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 560px) / 2))', paddingRight:'max(1rem, calc((100% - 560px) / 2))' }}>
 
           <div style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,220,150,0.2)', borderRadius:'14px', padding:'1rem 1.2rem', marginBottom:'0.85rem' }}>
             <p style={{ fontSize:'0.6rem', fontWeight:800, color:'rgba(255,200,100,0.8)', textTransform:'uppercase', letterSpacing:'0.14em', margin:'0 0 0.35rem' }}>Aboriginal Dreaming Story</p>
@@ -210,7 +210,7 @@ export default function DingoMission() {
     return (
       <div style={{ position:'fixed', inset:0, background:'#2C1A0E', display:'flex', flexDirection:'column' }}>
         <Header />
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'560px', margin:'0 auto', width:'100%' }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 560px) / 2))', paddingRight:'max(1rem, calc((100% - 560px) / 2))' }}>
 
           <div style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,220,150,0.2)', borderRadius:'14px', padding:'0.85rem 1.1rem', marginBottom:'0.85rem' }}>
             <p style={{ fontSize:'0.6rem', fontWeight:800, color:'rgba(255,200,100,0.8)', textTransform:'uppercase', letterSpacing:'0.14em', margin:'0 0 0.25rem' }}>Reading comprehension</p>
@@ -289,7 +289,7 @@ export default function DingoMission() {
         <Header />
         {showResult && <ResultCard feedbackText={null} factFallback={currentQuestion?.fact} />}
         {!showResult && (
-          <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1.5rem', maxWidth:'540px', margin:'0 auto', width:'100%' }}>
+          <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1.5rem', paddingBottom:'1.5rem', paddingLeft:'max(1.5rem, calc((100% - 540px) / 2))', paddingRight:'max(1.5rem, calc((100% - 540px) / 2))' }}>
             <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.4rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem', textAlign:'center' }}>
               <div style={{ fontSize:'3rem', marginBottom:'0.5rem' }}>🐕</div>
               <h2 style={{ fontSize:'1.3rem', fontWeight:700, color:'var(--jungle-deep)', marginBottom:'0.3rem' }}>Dingo Quiz</h2>
@@ -317,7 +317,7 @@ export default function DingoMission() {
       <Header />
       {showResult && <ResultCard feedbackText="You understand the dingo's place in the ecosystem!" factFallback={null} />}
       {!showResult && (
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'560px', margin:'0 auto', width:'100%' }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 560px) / 2))', paddingRight:'max(1rem, calc((100% - 560px) / 2))' }}>
 
           <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1rem 1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
             <h2 style={{ fontSize:'1.2rem', fontWeight:700, color:'var(--jungle-deep)', margin:'0 0 0.2rem' }}>Dingo Food Chain Builder</h2>
