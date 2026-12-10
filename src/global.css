@@ -1465,109 +1465,75 @@
     .night-mode .student-name-pill { background: rgba(46,125,85,0.18) !important; border-color: rgba(46,125,85,0.35) !important; }
     /* ── ZOOSNOOZ END ─────────────────────────────────────────────────────────── */
 
-    /* ── LEMUR DANCE ANIMATIONS ──────────────────────────────────────────────── */
-    @keyframes lemurSway {
+    /* ── LEMUR DANCE ANIMATIONS ──────────────────────────────────────────────────
+       ⚠️⚠️ THIS BLOCK EXISTED TWICE IN THIS FILE, ABOUT 730 LINES APART, AND THE SECOND
+       COPY SILENTLY WON. 37 keyframes were defined in both and 9 of those actually
+       DIFFERED, so tuning the first copy changed nothing on screen. `lemurGlow` is the
+       one that proves it: the first copy glowed yellow, the second purple, and purple is
+       what students saw. Only three names (lemurBounce, lemurCrownBob, lemurEyeBlink)
+       existed solely in the first copy, and they were the only part of it still alive.
+       ✅ One block, built from the definitions that were actually running, so nothing
+          about the animation changed when the copies were merged.
+       🚫 Never paste a second copy of these into this file. The identical trap cost a
+          whole pass on the buffalo game's .rr-* rules. */
+@keyframes feedbackFloat { 0%{opacity:1;transform:translateY(0px) scale(1.1)} 70%{opacity:0.8;transform:translateY(-28px) scale(1)} 100%{opacity:0;transform:translateY(-44px) scale(0.9)} }
+@keyframes lemurArmL { 0%{transform:rotate(-30deg)} 50%{transform:rotate(-80deg)} 100%{transform:rotate(-30deg)} }
+@keyframes lemurArmR { 0%{transform:rotate(30deg)}  50%{transform:rotate(80deg)}  100%{transform:rotate(30deg)} }
+@keyframes lemurBaskArmL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-125deg)} 80%{transform:rotate(-120deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurBaskArmR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(125deg)}  80%{transform:rotate(120deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurBaskBody  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-14deg)} 80%{transform:rotate(-12deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurBaskLegL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(12deg)}  80%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurBaskLegR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-12deg)} 80%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurBounce {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-10px); }
+    }
+@keyframes lemurCallArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-70deg)} 70%{transform:rotate(-65deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurCallArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(70deg)}  70%{transform:rotate(65deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurCallBody   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-10deg)} 70%{transform:rotate(-9deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurCallLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(6deg)}  70%{transform:rotate(5deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurCallLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-6deg)} 70%{transform:rotate(-5deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurCrownBob {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50%       { transform: translateY(-4px) rotate(3deg); }
+    }
+@keyframes lemurEyeBlink {
+      0%, 90%, 100% { scaleY: 1; }
+      95%            { scaleY: 0.1; }
+    }
+@keyframes lemurForageArmL { 0%{transform:rotate(0deg)} 35%{transform:rotate(80deg)}  75%{transform:rotate(75deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurForageArmR { 0%{transform:rotate(0deg)} 35%{transform:rotate(60deg)}  75%{transform:rotate(55deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurForageBody { 0%{transform:rotate(0deg)} 35%{transform:rotate(22deg)} 75%{transform:rotate(20deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurForageChew { 0%{transform:translateY(0px)} 20%{transform:translateY(3px)} 40%{transform:translateY(-1px)} 60%{transform:translateY(3px)} 80%{transform:translateY(-1px)} 100%{transform:translateY(0px)} }
+@keyframes lemurForageLegL { 0%{transform:rotate(0deg)} 35%{transform:rotate(-8deg)} 75%{transform:rotate(-6deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurForageLegR { 0%{transform:rotate(0deg)} 35%{transform:rotate(8deg)}  75%{transform:rotate(6deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurGlow {
+      0%,100% { filter: drop-shadow(0 4px 20px rgba(155,48,255,0.5)); }
+      50%      { filter: drop-shadow(0 0 22px rgba(248,127,214,0.8)) drop-shadow(0 0 40px rgba(155,48,255,0.5)); }
+    }
+@keyframes lemurJump { 0%{transform:translateY(0px) scaleY(1)} 30%{transform:translateY(-28px) scaleY(1.1)} 60%{transform:translateY(-18px) scaleY(1.05)} 80%{transform:translateY(-5px) scaleY(0.95)} 100%{transform:translateY(0px) scaleY(1)} }
+@keyframes lemurLeapArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-100deg)} 70%{transform:rotate(-95deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurLeapArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(100deg)}  70%{transform:rotate(95deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurLeapBody   { 0%{transform:translateY(0px) rotate(0deg)} 30%{transform:translateY(-26px) rotate(-18deg)} 70%{transform:translateY(-22px) rotate(-15deg)} 100%{transform:translateY(0px) rotate(0deg)} }
+@keyframes lemurLeapLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-40deg)} 70%{transform:rotate(-35deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurLeapLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(40deg)}  70%{transform:rotate(35deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurRestArmL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(55deg)}  75%{transform:rotate(52deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurRestArmR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(35deg)}  75%{transform:rotate(33deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurRestBody   { 0%{transform:rotate(0deg) translateY(0px)} 35%{transform:rotate(18deg) translateY(10px)} 75%{transform:rotate(16deg) translateY(9px)} 100%{transform:rotate(0deg) translateY(0px)} }
+@keyframes lemurRestLegL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(-12deg)} 75%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurRestLegR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(12deg)}  75%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
+@keyframes lemurShrug { 0%{transform:rotate(0deg)} 20%{transform:rotate(-5deg)} 40%{transform:rotate(5deg)} 60%{transform:rotate(-3deg)} 80%{transform:rotate(3deg)} 100%{transform:rotate(0deg)} }
+@keyframes lemurSpin { 0%{transform:rotate(0deg) scale(1)} 30%{transform:rotate(180deg) scale(1.15)} 60%{transform:rotate(300deg) scale(1.1)} 100%{transform:rotate(360deg) scale(1)} }
+@keyframes lemurSway {
       0%   { transform: rotate(-6deg) translateY(0px); }
       25%  { transform: rotate(-3deg) translateY(-4px); }
       50%  { transform: rotate(0deg)  translateY(-7px); }
       75%  { transform: rotate(3deg)  translateY(-4px); }
       100% { transform: rotate(6deg)  translateY(0px); }
     }
-    @keyframes lemurBounce {
-      0%, 100% { transform: translateY(0px); }
-      50%       { transform: translateY(-10px); }
-    }
-    @keyframes lemurArmL {
-      0%   { transform: rotate(-30deg); }
-      50%  { transform: rotate(-80deg); }
-      100% { transform: rotate(-30deg); }
-    }
-    @keyframes lemurArmR {
-      0%   { transform: rotate(30deg); }
-      50%  { transform: rotate(80deg); }
-      100% { transform: rotate(30deg); }
-    }
-    @keyframes lemurTailWag {
-      0%   { transform: rotate(-15deg); }
-      50%  { transform: rotate(15deg);  }
-      100% { transform: rotate(-15deg); }
-    }
-    @keyframes lemurCrownBob {
-      0%, 100% { transform: translateY(0px) rotate(-3deg); }
-      50%       { transform: translateY(-4px) rotate(3deg); }
-    }
-    @keyframes lemurEyeBlink {
-      0%, 90%, 100% { scaleY: 1; }
-      95%            { scaleY: 0.1; }
-    }
-    @keyframes lemurSpin {
-      0%   { transform: rotate(0deg)   scale(1);    }
-      30%  { transform: rotate(180deg) scale(1.15); }
-      60%  { transform: rotate(300deg) scale(1.1);  }
-      100% { transform: rotate(360deg) scale(1);    }
-    }
-    @keyframes lemurJump {
-      0%   { transform: translateY(0px) scaleY(1);    }
-      30%  { transform: translateY(-28px) scaleY(1.1); }
-      60%  { transform: translateY(-18px) scaleY(1.05); }
-      80%  { transform: translateY(-5px) scaleY(0.95); }
-      100% { transform: translateY(0px) scaleY(1);    }
-    }
-    @keyframes lemurShrug {
-      0%   { transform: rotate(0deg); }
-      20%  { transform: rotate(-5deg); }
-      40%  { transform: rotate(5deg); }
-      60%  { transform: rotate(-3deg); }
-      80%  { transform: rotate(3deg); }
-      100% { transform: rotate(0deg); }
-    }
-    @keyframes lemurGlow {
-      0%, 100% { filter: drop-shadow(0 0 8px rgba(255,217,61,0.5)); }
-      50%       { filter: drop-shadow(0 0 22px rgba(248,127,214,0.8)) drop-shadow(0 0 40px rgba(155,48,255,0.5)); }
-    }
-    @keyframes noteSlide {
-      from { opacity:0; transform:translateX(-50%) scale(0.7); }
-      to   { opacity:1; transform:translateX(-50%) scale(1); }
-    }
-    @keyframes feedbackFloat {
-      0%   { opacity:1; transform:translateY(0px) scale(1.1); }
-      70%  { opacity:0.8; transform:translateY(-28px) scale(1); }
-      100% { opacity:0; transform:translateY(-44px) scale(0.9); }
-    }
-    /* ── LEMUR BEHAVIOUR POSES ───────────────────────────────────────────────── */
-    /* ☀️ Bask — arms spread wide like the iconic sun-salutation */
-    @keyframes lemurBaskBody  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-14deg)} 80%{transform:rotate(-12deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskArmL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-125deg)} 80%{transform:rotate(-120deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskArmR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(125deg)}  80%{transform:rotate(120deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskLegL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(12deg)}  80%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskLegR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-12deg)} 80%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
-    /* 🍃 Forage — bend forward, arms reach down */
-    @keyframes lemurForageBody { 0%{transform:rotate(0deg)} 35%{transform:rotate(22deg)} 75%{transform:rotate(20deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurForageArmL { 0%{transform:rotate(0deg)} 35%{transform:rotate(80deg)}  75%{transform:rotate(75deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurForageArmR { 0%{transform:rotate(0deg)} 35%{transform:rotate(60deg)}  75%{transform:rotate(55deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurForageLegL { 0%{transform:rotate(0deg)} 35%{transform:rotate(-8deg)} 75%{transform:rotate(-6deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurForageLegR { 0%{transform:rotate(0deg)} 35%{transform:rotate(8deg)}  75%{transform:rotate(6deg)}  100%{transform:rotate(0deg)} }
-    /* 💫 Leap — launch upward, body angled, legs tucked */
-    @keyframes lemurLeapBody   { 0%{transform:translateY(0px) rotate(0deg)} 30%{transform:translateY(-26px) rotate(-18deg)} 70%{transform:translateY(-22px) rotate(-15deg)} 100%{transform:translateY(0px) rotate(0deg)} }
-    @keyframes lemurLeapArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-100deg)} 70%{transform:rotate(-95deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(100deg)}  70%{transform:rotate(95deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-40deg)} 70%{transform:rotate(-35deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(40deg)}  70%{transform:rotate(35deg)}  100%{transform:rotate(0deg)} }
-    /* 📣 Call — head thrown back, arms raised, mouth wide */
-    @keyframes lemurCallBody   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-10deg)} 70%{transform:rotate(-9deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurCallArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-70deg)} 70%{transform:rotate(-65deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurCallArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(70deg)}  70%{transform:rotate(65deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurCallLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(6deg)}  70%{transform:rotate(5deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurCallLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-6deg)} 70%{transform:rotate(-5deg)} 100%{transform:rotate(0deg)} }
-    /* 💤 Resting — body slumps, head droops, arms hang, eyes close */
-    @keyframes lemurRestBody   { 0%{transform:rotate(0deg) translateY(0px)} 35%{transform:rotate(18deg) translateY(10px)} 75%{transform:rotate(16deg) translateY(9px)} 100%{transform:rotate(0deg) translateY(0px)} }
-    @keyframes lemurRestArmL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(55deg)}  75%{transform:rotate(52deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurRestArmR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(35deg)}  75%{transform:rotate(33deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurRestLegL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(-12deg)} 75%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurRestLegR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(12deg)}  75%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurZzzFloat   { 0%{opacity:0;transform:translateY(0px) scale(0.6)} 25%{opacity:1;transform:translateY(-12px) scale(1)} 70%{opacity:0.7;transform:translateY(-28px) scale(1.1)} 100%{opacity:0;transform:translateY(-42px) scale(0.8)} }
-    /* 🍃 Foraging head-bob (chewing) */
-    @keyframes lemurForageChew { 0%{transform:translateY(0px)} 20%{transform:translateY(3px)} 40%{transform:translateY(-1px)} 60%{transform:translateY(3px)} 80%{transform:translateY(-1px)} 100%{transform:translateY(0px)} }
+@keyframes lemurTailWag { 0%{transform:rotate(-15deg)} 50%{transform:rotate(15deg)} 100%{transform:rotate(-15deg)} }
+@keyframes lemurZzzFloat   { 0%{opacity:0;transform:translateY(0px) scale(0.6)} 25%{opacity:1;transform:translateY(-12px) scale(1)} 70%{opacity:0.7;transform:translateY(-28px) scale(1.1)} 100%{opacity:0;transform:translateY(-42px) scale(0.8)} }
+@keyframes noteSlide { from{opacity:0;transform:translateX(-50%) scale(0.7)} to{opacity:1;transform:translateX(-50%) scale(1)} }
     /* ── LEMUR DANCE ANIMATIONS END ──────────────────────────────────────────── */
 
     /* ── Gorilla Whopper Rush ─────────────────────────────────────────────────── */
@@ -2200,54 +2166,6 @@
       animation:sp-leaf-rise linear infinite;
     }
 
-    /* ── LEMUR DANCE ANIMATIONS ──────────────────────────────────────────────── */
-    @keyframes lemurSway {
-      0%   { transform: rotate(-6deg) translateY(0px); }
-      25%  { transform: rotate(-3deg) translateY(-4px); }
-      50%  { transform: rotate(0deg)  translateY(-7px); }
-      75%  { transform: rotate(3deg)  translateY(-4px); }
-      100% { transform: rotate(6deg)  translateY(0px); }
-    }
-    @keyframes lemurArmL { 0%{transform:rotate(-30deg)} 50%{transform:rotate(-80deg)} 100%{transform:rotate(-30deg)} }
-    @keyframes lemurArmR { 0%{transform:rotate(30deg)}  50%{transform:rotate(80deg)}  100%{transform:rotate(30deg)} }
-    @keyframes lemurTailWag { 0%{transform:rotate(-15deg)} 50%{transform:rotate(15deg)} 100%{transform:rotate(-15deg)} }
-    @keyframes lemurSpin { 0%{transform:rotate(0deg) scale(1)} 30%{transform:rotate(180deg) scale(1.15)} 60%{transform:rotate(300deg) scale(1.1)} 100%{transform:rotate(360deg) scale(1)} }
-    @keyframes lemurJump { 0%{transform:translateY(0px) scaleY(1)} 30%{transform:translateY(-28px) scaleY(1.1)} 60%{transform:translateY(-18px) scaleY(1.05)} 80%{transform:translateY(-5px) scaleY(0.95)} 100%{transform:translateY(0px) scaleY(1)} }
-    @keyframes lemurShrug { 0%{transform:rotate(0deg)} 20%{transform:rotate(-5deg)} 40%{transform:rotate(5deg)} 60%{transform:rotate(-3deg)} 80%{transform:rotate(3deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurGlow {
-      0%,100% { filter: drop-shadow(0 4px 20px rgba(155,48,255,0.5)); }
-      50%      { filter: drop-shadow(0 0 22px rgba(248,127,214,0.8)) drop-shadow(0 0 40px rgba(155,48,255,0.5)); }
-    }
-    @keyframes noteSlide { from{opacity:0;transform:translateX(-50%) scale(0.7)} to{opacity:1;transform:translateX(-50%) scale(1)} }
-    @keyframes feedbackFloat { 0%{opacity:1;transform:translateY(0px) scale(1.1)} 70%{opacity:0.8;transform:translateY(-28px) scale(1)} 100%{opacity:0;transform:translateY(-44px) scale(0.9)} }
-    @keyframes lemurBaskBody  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-14deg)} 80%{transform:rotate(-12deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskArmL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-125deg)} 80%{transform:rotate(-120deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskArmR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(125deg)}  80%{transform:rotate(120deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskLegL  { 0%{transform:rotate(0deg)} 40%{transform:rotate(12deg)}  80%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurBaskLegR  { 0%{transform:rotate(0deg)} 40%{transform:rotate(-12deg)} 80%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurForageBody { 0%{transform:rotate(0deg)} 35%{transform:rotate(22deg)} 75%{transform:rotate(20deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurForageArmL { 0%{transform:rotate(0deg)} 35%{transform:rotate(80deg)}  75%{transform:rotate(75deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurForageArmR { 0%{transform:rotate(0deg)} 35%{transform:rotate(60deg)}  75%{transform:rotate(55deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurForageLegL { 0%{transform:rotate(0deg)} 35%{transform:rotate(-8deg)} 75%{transform:rotate(-6deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurForageLegR { 0%{transform:rotate(0deg)} 35%{transform:rotate(8deg)}  75%{transform:rotate(6deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapBody   { 0%{transform:translateY(0px) rotate(0deg)} 30%{transform:translateY(-26px) rotate(-18deg)} 70%{transform:translateY(-22px) rotate(-15deg)} 100%{transform:translateY(0px) rotate(0deg)} }
-    @keyframes lemurLeapArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-100deg)} 70%{transform:rotate(-95deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(100deg)}  70%{transform:rotate(95deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-40deg)} 70%{transform:rotate(-35deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurLeapLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(40deg)}  70%{transform:rotate(35deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurCallBody   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-10deg)} 70%{transform:rotate(-9deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurCallArmL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-70deg)} 70%{transform:rotate(-65deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurCallArmR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(70deg)}  70%{transform:rotate(65deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurCallLegL   { 0%{transform:rotate(0deg)} 30%{transform:rotate(6deg)}  70%{transform:rotate(5deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurCallLegR   { 0%{transform:rotate(0deg)} 30%{transform:rotate(-6deg)} 70%{transform:rotate(-5deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurRestBody   { 0%{transform:rotate(0deg) translateY(0px)} 35%{transform:rotate(18deg) translateY(10px)} 75%{transform:rotate(16deg) translateY(9px)} 100%{transform:rotate(0deg) translateY(0px)} }
-    @keyframes lemurRestArmL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(55deg)}  75%{transform:rotate(52deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurRestArmR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(35deg)}  75%{transform:rotate(33deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurRestLegL   { 0%{transform:rotate(0deg)} 35%{transform:rotate(-12deg)} 75%{transform:rotate(-10deg)} 100%{transform:rotate(0deg)} }
-    @keyframes lemurRestLegR   { 0%{transform:rotate(0deg)} 35%{transform:rotate(12deg)}  75%{transform:rotate(10deg)}  100%{transform:rotate(0deg)} }
-    @keyframes lemurZzzFloat   { 0%{opacity:0;transform:translateY(0px) scale(0.6)} 25%{opacity:1;transform:translateY(-12px) scale(1)} 70%{opacity:0.7;transform:translateY(-28px) scale(1.1)} 100%{opacity:0;transform:translateY(-42px) scale(0.8)} }
-    @keyframes lemurForageChew { 0%{transform:translateY(0px)} 20%{transform:translateY(3px)} 40%{transform:translateY(-1px)} 60%{transform:translateY(3px)} 80%{transform:translateY(-1px)} 100%{transform:translateY(0px)} }
-    /* ── LEMUR DANCE ANIMATIONS END ─────────────────────────────────────────── */
 
     /* ── RIVER RUN (Buffalo Game) ─────────────────────────────────────────────
        ⚠️⚠️ THE GAME IS A SINGLE CANVAS, drawn by src/screens/missions/riverRun.js. This block

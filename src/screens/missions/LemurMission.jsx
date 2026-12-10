@@ -32,7 +32,11 @@ function poseAnims(lane) {
   return { body:'lemurSway 0.65s ease-in-out infinite alternate', armL:'lemurArmL 0.65s ease-in-out infinite alternate', armR:'lemurArmR 0.65s ease-in-out infinite alternate', legL:null, legR:null };
 }
 
-function LemurDancer({ anim = 'sway', size = 130, tapLane = null, tapKey = 0 }) {
+// ⚠️ `glow` is for the DANCE FLOOR. The purple halo and the pulsing lemurGlow animation are
+//    built for the neon playfield; on the white observation card they read as a smudge
+//    behind the animal. 🚫 Do not delete the glow to fix that — turn it off at the call
+//    site, or the dance screen loses the thing that makes the dancer feel lit.
+function LemurDancer({ anim = 'sway', size = 130, tapLane = null, tapKey = 0, glow = true }) {
   const posing = tapLane !== null;
   const a = posing ? poseAnims(tapLane) : {
     body: anim==='spin'?'lemurSpin 0.7s cubic-bezier(0.4,0,0.2,1) 1':anim==='jump'?'lemurJump 0.55s ease-out 1':anim==='shrug'?'lemurShrug 0.5s ease-in-out 1':'lemurSway 0.65s ease-in-out infinite alternate',
@@ -41,54 +45,74 @@ function LemurDancer({ anim = 'sway', size = 130, tapLane = null, tapKey = 0 }) 
     legL:null, legR:null,
   };
   return (
-    <div style={{ width:size, height:size*1.33, position:'relative', animation:'lemurGlow 2.2s ease-in-out infinite', filter:'drop-shadow(0 4px 20px rgba(155,48,255,0.5))' }}>
+    <div style={{ width:size, height:size*1.33, position:'relative',
+      ...(glow ? { animation:'lemurGlow 2.2s ease-in-out infinite', filter:'drop-shadow(0 4px 20px rgba(155,48,255,0.5))' }
+               : { filter:'drop-shadow(0 3px 8px rgba(20,40,25,0.18))' }) }}>
       <svg key={tapKey} viewBox="-20 0 160 160" width={size} height={size*1.33} style={{ animation:a.body, transformOrigin:'60px 100px', display:'block' }}>
         <g style={{ animation:'lemurTailWag 0.75s ease-in-out infinite alternate', transformOrigin:'78px 130px' }}>
-          <path d="M78 130 C105 118 112 92 106 68 C100 46 86 38 78 46 C70 54 74 70 76 84 C78 96 72 112 68 122" fill="none" stroke="white" strokeWidth="13" strokeLinecap="round"/>
-          <path d="M78 130 C105 118 112 92 106 68 C100 46 86 38 78 46 C70 54 74 70 76 84 C78 96 72 112 68 122" fill="none" stroke="#111" strokeWidth="13" strokeLinecap="round" strokeDasharray="10 10"/>
+          {/* ⚠️ THE RINGS ARE THE ANIMAL. A ring-tailed lemur's tail carries about thirteen
+              crisp black-and-white bands and is longer and thicker than its body — it is the
+              one feature nobody mistakes. This was a 13px white line under a ROUND-capped
+              black dash, which rounded every band into a soft blob and read as stitching.
+              `strokeLinecap="butt"` is what makes a band a band.
+              🚫 Do not put round caps back on the dashed stroke. */}
+          <path d="M78 130 C105 118 112 92 106 68 C100 46 86 38 78 46 C70 54 74 70 76 84 C78 96 72 112 68 122" fill="none" stroke="#F4F1E8" strokeWidth="15" strokeLinecap="round"/>
+          <path d="M78 130 C105 118 112 92 106 68 C100 46 86 38 78 46 C70 54 74 70 76 84 C78 96 72 112 68 122" fill="none" stroke="#1A1B20" strokeWidth="15" strokeLinecap="butt" strokeDasharray="8 8"/>
         </g>
         <g key={`al-${tapKey}`} style={{ animation:a.armL, transformOrigin:'34px 96px' }}>
-          <path d="M34 96 C20 78 10 62 6 50" fill="none" stroke="#888078" strokeWidth="9" strokeLinecap="round"/>
-          <circle cx="6" cy="50" r="6" fill="#888078"/>
-          <line x1="6" y1="50" x2="0"  y2="44" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
-          <line x1="6" y1="50" x2="4"  y2="42" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
-          <line x1="6" y1="50" x2="10" y2="43" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
+          <path d="M34 96 C20 78 10 62 6 50" fill="none" stroke="#95938C" strokeWidth="9" strokeLinecap="round"/>
+          <circle cx="6" cy="50" r="6" fill="#95938C"/>
+          <line x1="6" y1="50" x2="0"  y2="44" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
+          <line x1="6" y1="50" x2="4"  y2="42" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
+          <line x1="6" y1="50" x2="10" y2="43" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
         </g>
-        <ellipse cx="60" cy="110" rx="24" ry="30" fill="#8A8278"/>
-        <ellipse cx="60" cy="108" rx="14" ry="22" fill="#7A7268"/>
-        <ellipse cx="60" cy="113" rx="13" ry="18" fill="#DDD6C2"/>
+        <ellipse cx="60" cy="110" rx="24" ry="30" fill="#9C9A93"/>
+        <ellipse cx="60" cy="108" rx="14" ry="22" fill="#8A8880"/>
+        <ellipse cx="60" cy="113" rx="13" ry="18" fill="#F0EDE3"/>
         <g key={`ar-${tapKey}`} style={{ animation:a.armR, transformOrigin:'86px 96px' }}>
-          <path d="M86 96 C100 78 110 62 114 50" fill="none" stroke="#888078" strokeWidth="9" strokeLinecap="round"/>
-          <circle cx="114" cy="50" r="6" fill="#888078"/>
-          <line x1="114" y1="50" x2="120" y2="44" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
-          <line x1="114" y1="50" x2="116" y2="42" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
-          <line x1="114" y1="50" x2="110" y2="43" stroke="#888078" strokeWidth="3.5" strokeLinecap="round"/>
+          <path d="M86 96 C100 78 110 62 114 50" fill="none" stroke="#95938C" strokeWidth="9" strokeLinecap="round"/>
+          <circle cx="114" cy="50" r="6" fill="#95938C"/>
+          <line x1="114" y1="50" x2="120" y2="44" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
+          <line x1="114" y1="50" x2="116" y2="42" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
+          <line x1="114" y1="50" x2="110" y2="43" stroke="#95938C" strokeWidth="3.5" strokeLinecap="round"/>
         </g>
         <g key={`ll-${tapKey}`} style={{ animation:a.legL||undefined, transformOrigin:'50px 138px' }}>
-          <path d="M50 138 C46 148 40 154 36 158" fill="none" stroke="#888078" strokeWidth="9" strokeLinecap="round"/>
-          <ellipse cx="34" cy="158" rx="10" ry="5" fill="#6A6258" transform="rotate(-10,34,158)"/>
+          <path d="M50 138 C46 148 40 154 36 158" fill="none" stroke="#95938C" strokeWidth="9" strokeLinecap="round"/>
+          <ellipse cx="34" cy="158" rx="10" ry="5" fill="#7C7A73" transform="rotate(-10,34,158)"/>
         </g>
         <g key={`lr-${tapKey}`} style={{ animation:a.legR||undefined, transformOrigin:'70px 138px' }}>
-          <path d="M70 138 C74 148 80 154 84 158" fill="none" stroke="#888078" strokeWidth="9" strokeLinecap="round"/>
-          <ellipse cx="86" cy="158" rx="10" ry="5" fill="#6A6258" transform="rotate(10,86,158)"/>
+          <path d="M70 138 C74 148 80 154 84 158" fill="none" stroke="#95938C" strokeWidth="9" strokeLinecap="round"/>
+          <ellipse cx="86" cy="158" rx="10" ry="5" fill="#7C7A73" transform="rotate(10,86,158)"/>
         </g>
-        <ellipse cx="60" cy="54" rx="26" ry="28" fill="#C8C0B0"/>
-        <ellipse cx="37" cy="30" rx="11" ry="13" fill="#B0A898" transform="rotate(-15,37,30)"/>
-        <ellipse cx="37" cy="30" rx="7"  ry="9"  fill="#C8B8A8" transform="rotate(-15,37,30)"/>
-        <ellipse cx="83" cy="30" rx="11" ry="13" fill="#B0A898" transform="rotate(15,83,30)"/>
-        <ellipse cx="83" cy="30" rx="7"  ry="9"  fill="#C8B8A8" transform="rotate(15,83,30)"/>
-        <ellipse cx="60" cy="52" rx="20" ry="22" fill="#E8E0D0"/>
-        <polygon points="36,44 52,44 44,62" fill="#1A1A1A"/>
-        <polygon points="84,44 68,44 76,62" fill="#1A1A1A"/>
-        <rect x="52" y="44" width="16" height="7" rx="2" fill="#1A1A1A"/>
+        <ellipse cx="60" cy="54" rx="26" ry="28" fill="#9C9A93"/>
+        {/* ⚠️ Big round ears set HIGH and WIDE, with a pale fluffy inner. They were small
+            ellipses tucked against the side of the head at eye level, which is a mouse. */}
+        <ellipse cx="34" cy="26" rx="13" ry="12.5" fill="#85837C" transform="rotate(-18,34,26)"/>
+        <ellipse cx="34" cy="27" rx="8.5" ry="8" fill="#EFE9DA" transform="rotate(-18,34,27)"/>
+        <ellipse cx="86" cy="26" rx="13" ry="12.5" fill="#85837C" transform="rotate(18,86,26)"/>
+        <ellipse cx="86" cy="27" rx="8.5" ry="8" fill="#EFE9DA" transform="rotate(18,86,27)"/>
+        <ellipse cx="60" cy="52" rx="20" ry="22" fill="#F8F5ED"/>
+        {/* ⚠️⚠️ THESE ARE EYE PATCHES, NOT SUNGLASSES. The face was two black triangles
+            joined by a black bridge bar across the nose, which is a pair of shades — and
+            with the muddy beige palette the whole animal read as a mouse wearing them.
+            A ring-tailed lemur has a WHITE face with a soft ROUNDED black patch around each
+            eye, a black nose, and gold eyes inside the black.
+            🚫 Never join the two patches with a bar. The bridge is what made it eyewear. */}
+        <ellipse cx="43" cy="50" rx="12" ry="13" fill="#1A1B20" transform="rotate(-10,43,50)"/>
+        <ellipse cx="77" cy="50" rx="12" ry="13" fill="#1A1B20" transform="rotate(10,77,50)"/>
         {tapLane===4
-          ? (<><line x1="38" y1="50" x2="52" y2="48" stroke="#333" strokeWidth="3" strokeLinecap="round"/><line x1="70" y1="48" x2="84" y2="50" stroke="#333" strokeWidth="3" strokeLinecap="round"/></>)
-          : (<><circle cx="44" cy="50" r="9" fill="#E8720C"/><circle cx="76" cy="50" r="9" fill="#E8720C"/><circle cx="44" cy="50" r="7" fill="#F0960A"/><circle cx="76" cy="50" r="7" fill="#F0960A"/><circle cx="44" cy="50" r="4.5" fill="#0A0A0A"/><circle cx="76" cy="50" r="4.5" fill="#0A0A0A"/><circle cx="46" cy="47" r="2" fill="rgba(255,255,255,0.85)"/><circle cx="78" cy="47" r="2" fill="rgba(255,255,255,0.85)"/></>)
+          ? (<><path d="M36 50 Q43 55 50 50" fill="none" stroke="#C9C4B6" strokeWidth="2.6" strokeLinecap="round"/><path d="M70 50 Q77 55 84 50" fill="none" stroke="#C9C4B6" strokeWidth="2.6" strokeLinecap="round"/></>)
+          : (<><circle cx="43" cy="50" r="7" fill="#C98A22"/><circle cx="77" cy="50" r="7" fill="#C98A22"/><circle cx="43" cy="50" r="5.4" fill="#F5C454"/><circle cx="77" cy="50" r="5.4" fill="#F5C454"/><circle cx="43" cy="50" r="3" fill="#0A0A0C"/><circle cx="77" cy="50" r="3" fill="#0A0A0C"/><circle cx="45" cy="47.6" r="1.7" fill="rgba(255,255,255,0.9)"/><circle cx="79" cy="47.6" r="1.7" fill="rgba(255,255,255,0.9)"/></>)
         }
-        <ellipse cx="60" cy="66" rx="10" ry="8" fill="#C0B8A8"/>
-        <ellipse cx="60" cy="62" rx="4" ry="3" fill="#222"/>
-        <circle cx="57.5" cy="63" r="1.2" fill="#111"/>
-        <circle cx="62.5" cy="63" r="1.2" fill="#111"/>
+        {/* ⚠️ The muzzle PROTRUDES. A lemur has a fox-like snout; a flat disc on the front
+            of a round head is a mouse again. The darker ellipse behind it is the shadow
+            that gives it depth. */}
+        <ellipse cx="60" cy="67" rx="11.5" ry="9.5" fill="#D9D4C6"/>
+        <ellipse cx="60" cy="65.5" rx="10.5" ry="8.5" fill="#F7F4EC"/>
+        {/* black nose, the third of the three markings that name the animal */}
+        <ellipse cx="60" cy="61.5" rx="5" ry="3.8" fill="#1A1B20"/>
+        <circle cx="57.8" cy="62" r="1" fill="#000" opacity="0.55"/>
+        <circle cx="62.2" cy="62" r="1" fill="#000" opacity="0.55"/>
         {tapLane===3 ? <ellipse cx="60" cy="73" rx="7" ry="5" fill="#8B2020"/> : tapLane===1 ? <ellipse cx="60" cy="72" rx="4" ry="3.5" fill="#8B2020" style={{ animation:'lemurForageChew 0.35s ease-in-out infinite' }}/> : tapLane===4 ? <path d="M55 72 Q60 70 65 72" fill="none" stroke="#777" strokeWidth="2" strokeLinecap="round"/> : <path d="M53 70 Q60 76 67 70" fill="none" stroke="#777" strokeWidth="2" strokeLinecap="round"/>}
         {tapLane===0 && (<g opacity="0.85">{[0,45,90,135,180,225,270,315].map((deg,i)=>(<line key={i} x1={60+Math.cos(deg*Math.PI/180)*32} y1={30+Math.sin(deg*Math.PI/180)*32} x2={60+Math.cos(deg*Math.PI/180)*42} y2={30+Math.sin(deg*Math.PI/180)*42} stroke="#FFD93D" strokeWidth="3" strokeLinecap="round"/>))}<circle cx="60" cy="30" r="10" fill="#FFD93D" opacity="0.7"/></g>)}
         {tapLane===1 && (<g><ellipse cx="43" cy="69" rx="8" ry="5" fill="#4EC87A" transform="rotate(-20,43,69)"/><ellipse cx="38" cy="65" rx="5" ry="3.5" fill="#3DB860" transform="rotate(-40,38,65)"/></g>)}
@@ -257,35 +281,91 @@ export default function LemurMission() {
             <div style={{ width:'70px' }} />
           </div>
         </div>
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'560px', margin:'0 auto', width:'100%' }}>
-          <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1rem 1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem', textAlign:'center' }}>
-            <h2 style={{ fontSize:'1.25rem', fontWeight:700, color:'var(--jungle-deep)', margin:'0 0 0.2rem' }}>Lemur Activity Tracker</h2>
-            <p style={{ fontSize:'0.82rem', color:'#666', margin:0 }}>
-              {!timerOn ? 'Watch the lemurs carefully. Press Start, then tap each behaviour you see in real time.' : timerDone ? 'Observation complete - review your tally, then play the game!' : 'Tap the behaviours you see in real time.'}
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 560px) / 2))', paddingRight:'max(1rem, calc((100% - 560px) / 2))' }}>
+          {/* ⚠️⚠️ THE FOUR BEHAVIOURS ALREADY CARRY THE DANCE GAME'S LANE COLOURS and this
+              screen rendered every one of them flat grey. Feeding is the Foraging lane's
+              green, Resting the Resting lane's purple, Moving the Leaping lane's pink,
+              Social the Calling lane's blue — so using them here teaches the colour language
+              a few minutes before the game relies on it, for free.
+              🚫 Do not restyle these with a neutral palette again. The colours are in
+                 BEHAVIOURS for a reason. */}
+          <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.1rem 1.2rem 1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem', textAlign:'center' }}>
+            <div style={{ display:'flex', justifyContent:'center', marginBottom:'0.1rem' }}>
+              <LemurDancer anim="sway" size={78} glow={false} />
+            </div>
+            <h2 style={{ fontSize:'1.3rem', fontWeight:700, color:'var(--jungle-deep)', margin:'0 0 0.25rem' }}>Lemur Activity Tracker</h2>
+            <p style={{ fontSize:'0.85rem', color:'#5c6b60', margin:0, lineHeight:1.5 }}>
+              {!timerOn ? 'Watch the lemurs for 30 seconds and tap what you see. This is how a real keeper records an ethogram.'
+                : timerDone ? 'Observation complete - review your tally, then play the game!'
+                : 'Tap a behaviour every time you see it.'}
             </p>
           </div>
+
           {!timerDone && (
-            <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
-              <div style={{ textAlign:'center', marginBottom:'1rem' }}>
-                <div style={{ fontSize:'4rem', fontWeight:800, color: timeLeft <= 10 ? '#ef4444' : 'var(--jungle-deep)', lineHeight:1, fontVariantNumeric:'tabular-nums' }}>
-                  {timerOn ? timeLeft : 30}
+            <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.3rem 1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
+              {/* ⚠️ A RING, NOT A BARE NUMBER. Thirty seconds of "29... 28..." gives a student
+                  no sense of how much of the observation is left. 🚫 `pathLength={1}` keeps
+                  the dash maths in fractions — do not hardcode the circumference. */}
+              <div style={{ display:'flex', justifyContent:'center', marginBottom:'1.1rem' }}>
+                <div style={{ position:'relative', width:138, height:138 }}>
+                  <svg viewBox="0 0 120 120" style={{ width:138, height:138, transform:'rotate(-90deg)', display:'block' }}>
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="#ECEAF0" strokeWidth="9" />
+                    <circle cx="60" cy="60" r="52" fill="none" strokeWidth="9" strokeLinecap="round"
+                      stroke={timeLeft <= 10 && timerOn ? '#ef4444' : 'var(--jungle-deep)'}
+                      pathLength={1} strokeDasharray="1"
+                      strokeDashoffset={timerOn ? 1 - (timeLeft / 30) : 0}
+                      style={{ transition:'stroke-dashoffset 0.95s linear, stroke 0.3s' }} />
+                  </svg>
+                  <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center' }}>
+                    <div style={{ fontSize:'2.9rem', fontWeight:800, lineHeight:1, fontVariantNumeric:'tabular-nums',
+                      color: timeLeft <= 10 && timerOn ? '#ef4444' : 'var(--jungle-deep)' }}>{timerOn ? timeLeft : 30}</div>
+                    <div style={{ fontSize:'0.62rem', fontWeight:700, letterSpacing:'0.12em', textTransform:'uppercase', color:'#9aa49d', marginTop:2 }}>seconds</div>
+                  </div>
                 </div>
-                <p style={{ fontSize:'0.72rem', color:'#888', marginTop:'0.2rem' }}>seconds remaining</p>
               </div>
+
               {!timerOn ? (
-                <button onClick={() => setTimerOn(true)}
-                  style={{ width:'100%', padding:'1rem', borderRadius:'var(--t-r-pill)', border:'none', background:'linear-gradient(135deg,#7A6E8A,#5a5070)', color:'white', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.08em', boxShadow:'0 4px 12px rgba(122,110,138,0.4)' }}>
-                  ▶ Start Observation
-                </button>
+                <>
+                  {/* ⚠️ The four behaviours are shown BEFORE the clock starts. A student who
+                      meets them for the first time at second 29 has already missed half the
+                      observation looking for the right button. */}
+                  <p style={{ fontSize:'0.68rem', fontWeight:800, letterSpacing:'0.12em', textTransform:'uppercase', color:'#9aa49d', margin:'0 0 0.6rem', textAlign:'center' }}>Watch for these four</p>
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.55rem', marginBottom:'1.2rem' }}>
+                    {BEHAVIOURS.map(b => (
+                      <div key={b.key} style={{ display:'flex', alignItems:'center', gap:'0.55rem', padding:'0.6rem 0.7rem', borderRadius:'12px', background:`${b.color}1A`, border:`1px solid ${b.color}55` }}>
+                        <span style={{ width:11, height:11, borderRadius:'50%', background:b.color, flexShrink:0 }} />
+                        <span style={{ fontSize:'0.85rem', fontWeight:700, color:'var(--jungle-deep)' }}>{b.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => setTimerOn(true)}
+                    style={{ width:'100%', padding:'1.05rem', borderRadius:'var(--t-r-pill)', border:'none', background:'linear-gradient(135deg,#2A8A40,#1E6A30)', color:'white', fontWeight:800, fontSize:'1.05rem', cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.1em', boxShadow:'0 6px 18px rgba(30,100,50,0.35)' }}>
+                    Start Observation
+                  </button>
+                </>
               ) : (
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.75rem' }}>
-                  {BEHAVIOURS.map(b => (
-                    <button key={b.key} onClick={() => tapBehaviour(b.key)}
-                      style={{ padding:'1.1rem 0.5rem', borderRadius:'14px', border:`2px solid ${cooldown[b.key]?'#7A6E8A':'#E5E5E5'}`, background:cooldown[b.key]?'#EDE8F2':'#F8F8F8', cursor:'pointer', transition:'all 0.15s', transform:cooldown[b.key]?'scale(0.95)':'scale(1)', textAlign:'center' }}>
-                      <div style={{ fontSize:'0.88rem', fontWeight:700, color:'var(--jungle-deep)' }}>{b.label}</div>
-                      <div style={{ fontSize:'1.2rem', fontWeight:800, color:'#7A6E8A', marginTop:'0.2rem' }}>{counts[b.key]}</div>
-                    </button>
-                  ))}
+                /* ⚠️ Each tally is a big coloured target with its own count. They were four
+                    identical grey boxes with a grey number, and on a tap the only feedback
+                    was a 5% shrink. */
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.7rem' }}>
+                  {BEHAVIOURS.map(b => {
+                    const hot = cooldown[b.key];
+                    return (
+                      <button key={b.key} onClick={() => tapBehaviour(b.key)}
+                        style={{ padding:'0.9rem 0.5rem 0.95rem', borderRadius:'16px', cursor:'pointer', textAlign:'center',
+                          border:`2px solid ${hot ? b.color : `${b.color}66`}`,
+                          background: hot ? `${b.color}33` : `${b.color}14`,
+                          boxShadow: hot ? `0 0 0 4px ${b.color}26` : '0 2px 6px rgba(20,40,25,0.06)',
+                          transform: hot ? 'scale(0.96)' : 'scale(1)',
+                          transition:'all 0.12s', WebkitTapHighlightColor:'transparent', touchAction:'manipulation' }}>
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:'0.4rem' }}>
+                          <span style={{ width:9, height:9, borderRadius:'50%', background:b.color, flexShrink:0 }} />
+                          <span style={{ fontSize:'0.86rem', fontWeight:700, color:'var(--jungle-deep)' }}>{b.label}</span>
+                        </div>
+                        <div style={{ fontSize:'1.9rem', fontWeight:800, color:'var(--jungle-deep)', lineHeight:1.15, fontVariantNumeric:'tabular-nums' }}>{counts[b.key]}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -294,13 +374,27 @@ export default function LemurMission() {
             <>
               <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.2rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
                 <p style={{ fontSize:'0.8rem', fontWeight:700, color:'var(--jungle-deep)', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:'0.75rem' }}>Your Observation Tally</p>
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.6rem' }}>
-                  {BEHAVIOURS.map(b => (
-                    <div key={b.key} style={{ background:counts[b.key]===maxCount&&maxCount>0?'#EDE8F2':'#F8F8F8', border:counts[b.key]===maxCount&&maxCount>0?'2px solid #7A6E8A':'2px solid transparent', borderRadius:'var(--t-r-sm)', padding:'0.65rem 0.8rem', display:'flex', alignItems:'center', gap:'0.5rem' }}>
-                      <span style={{ fontSize:'0.85rem', fontWeight:600, color:'var(--jungle-deep)', flex:1 }}>{b.label}</span>
-                      <span style={{ fontSize:'1.1rem', fontWeight:800, color:'#7A6E8A' }}>{counts[b.key]}</span>
-                    </div>
-                  ))}
+                {/* ⚠️ The tally is the student's DATA, so it is drawn as data: one row per
+                    behaviour with a bar in its own colour, and the top row marked. It was
+                    four grey boxes with a grey number, which showed the counts but not the
+                    shape of them — and the next screen asks whether that shape matched the
+                    game. 🚫 Keep the colours the same as the tap cards and the dance lanes. */}
+                <div style={{ display:'flex', flexDirection:'column', gap:'0.5rem' }}>
+                  {BEHAVIOURS.map(b => {
+                    const top = counts[b.key] === maxCount && maxCount > 0;
+                    return (
+                      <div key={b.key} style={{ display:'flex', alignItems:'center', gap:'0.7rem' }}>
+                        <span style={{ width:86, flexShrink:0, fontSize:'0.84rem', fontWeight:top?800:600, color:'var(--jungle-deep)', display:'flex', alignItems:'center', gap:'0.4rem' }}>
+                          <span style={{ width:9, height:9, borderRadius:'50%', background:b.color, flexShrink:0 }} />
+                          {b.label}
+                        </span>
+                        <div style={{ flex:1, height:16, borderRadius:8, background:'#F1F0F4', overflow:'hidden' }}>
+                          <div style={{ width:`${maxCount > 0 ? (counts[b.key] / maxCount) * 100 : 0}%`, height:'100%', borderRadius:8, background:b.color, transition:'width 0.4s ease', minWidth:counts[b.key] > 0 ? 8 : 0 }} />
+                        </div>
+                        <span style={{ width:26, textAlign:'right', fontSize:'1rem', fontWeight:800, color:'var(--jungle-deep)', fontVariantNumeric:'tabular-nums' }}>{counts[b.key]}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
               <div style={{ background:'rgba(155,48,255,0.06)', border:'1px solid rgba(155,48,255,0.2)', borderRadius:'var(--t-r-md)', padding:'0.85rem 1rem', marginBottom:'1rem' }}>
@@ -361,28 +455,48 @@ export default function LemurMission() {
     );
   }
 
+  // ⚠️⚠️ ONE NUMBER FOR WHERE A BEAT IS JUDGED, and the receptor ring, the hit line and
+  //    the note's resting position all read it. They used to be three unrelated values: the
+  //    note stopped with its TOP edge at 91% (so its middle sat 25px lower), the glow band
+  //    was "the bottom 88px", and the thing the eye actually aimed at — the round lane
+  //    button — was in a different row altogether, about 90px further down. The beat never
+  //    arrived anywhere, which is what made this read as unfinished rather than as a rhythm
+  //    game. 🚫 Do not hardcode a second landing position anywhere in this screen.
+  const HIT_Y = 88;
+
   // ── PHASE: GAME PLAYING ───────────────────────────────────────────────────
   if (schlPhase === 'game' && gamePhase === 'playing') {
     const lemurAnim = combo >= 16 ? 'spin' : combo >= 8 ? 'jump' : misses > 3 ? 'shrug' : 'sway';
     return (
       <div style={{ position:'fixed', inset:0, background:'linear-gradient(180deg,#06000F 0%,#0E0028 35%,#06000F 100%)', display:'flex', flexDirection:'column', userSelect:'none', WebkitUserSelect:'none' }}>
-        <div style={{ flexShrink:0, padding:'0.5rem 0.8rem', display:'flex', justifyContent:'space-between', alignItems:'center', borderBottom:'1px solid rgba(155,48,255,0.18)', background:'rgba(0,0,0,0.4)', backdropFilter:'blur(10px)' }}>
+        {/* ⚠️ The HUD was 9px caps hard against the top edge of the screen. */}
+        <div style={{ flexShrink:0, padding:'0.7rem 1.1rem 0.6rem', display:'flex', justifyContent:'space-between', alignItems:'center', borderBottom:'1px solid rgba(155,48,255,0.18)', background:'rgba(0,0,0,0.4)', backdropFilter:'blur(10px)' }}>
           <div style={{ textAlign:'center', minWidth:'80px' }}>
-            <div style={{ fontSize:'0.55rem', fontWeight:800, color:'rgba(255,217,61,0.7)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Score</div>
+            <div style={{ fontSize:'0.62rem', fontWeight:800, color:'rgba(255,217,61,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:2 }}>Score</div>
             <div style={{ fontSize:'1.35rem', fontWeight:800, color:'white', lineHeight:1, fontFamily:'monospace' }}>{score.toLocaleString()}</div>
           </div>
           <div style={{ textAlign:'center' }}>
-            <div style={{ fontSize:'0.55rem', fontWeight:800, color:'rgba(248,127,214,0.7)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Time</div>
+            <div style={{ fontSize:'0.62rem', fontWeight:800, color:'rgba(248,127,214,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:2 }}>Time</div>
             <div style={{ fontSize:'2rem', fontWeight:800, color:gameTimer<=10?'#FF5555':'white', lineHeight:1, fontFamily:'monospace', transition:'color 0.3s' }}>{gameTimer}s</div>
           </div>
           <div style={{ textAlign:'center', minWidth:'80px' }}>
-            <div style={{ fontSize:'0.55rem', fontWeight:800, color:'rgba(110,231,160,0.7)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Combo</div>
-            <div style={{ fontSize:'1.35rem', fontWeight:800, color:combo>=8?'#FFD93D':'white', lineHeight:1, fontFamily:'monospace' }}>×{combo}{combo>=8?' !!':''}</div>
+            <div style={{ fontSize:'0.62rem', fontWeight:800, color:'rgba(110,231,160,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:2 }}>Combo</div>
+            <div style={{ fontSize:'1.35rem', fontWeight:800, color:combo>=8?'#FFD93D':combo>0?'white':'rgba(255,255,255,0.35)', lineHeight:1, fontFamily:'monospace', textShadow:combo>=8?'0 0 12px rgba(255,217,61,0.8)':'none', transition:'color 0.15s' }}>×{combo}</div>
           </div>
         </div>
         <div style={{ position:'relative', flex:'1 1 auto', display:'flex', overflow:'hidden', minHeight:0 }}>
-          <div style={{ position:'absolute', inset:0, pointerEvents:'none', zIndex:0, background:'repeating-linear-gradient(90deg,rgba(155,48,255,0.03) 0px,rgba(155,48,255,0.03) 1px,transparent 1px,transparent 25%),repeating-linear-gradient(0deg,rgba(155,48,255,0.03) 0px,rgba(155,48,255,0.03) 1px,transparent 1px,transparent 60px)' }} />
-          <div style={{ position:'absolute', bottom:'92px', left:'50%', transform:'translateX(-50%)', zIndex:3, pointerEvents:'none', opacity:0.92 }}>
+          {/* ⚠️ A stage, not a spreadsheet. This was two repeating-linear-gradients drawing a
+              grid of faint rectangles across the whole playfield, which read as graph paper
+              behind the notes. 🚫 Do not put a grid back: the lanes are the structure. */}
+          <div style={{ position:'absolute', inset:0, pointerEvents:'none', zIndex:0,
+            background:'radial-gradient(ellipse 70% 45% at 50% 100%, rgba(155,48,255,0.22), transparent 70%), radial-gradient(ellipse 120% 60% at 50% 0%, rgba(103,216,247,0.07), transparent 60%)' }} />
+          {/* ⚠️⚠️ THE DANCER IS SCENERY AND MUST STAY BEHIND THE NOTES. At zIndex 3 she sat
+              ON TOP of the lanes, in the middle of the Leaping lane, and swallowed any beat
+              falling through her — the one lane a student could not read.
+              🚫 Never raise this above the lanes. If she needs to be more visible, light
+                 her with the spotlight below, do not move her forward. */}
+          <div style={{ position:'absolute', bottom:'96px', left:'50%', transform:'translateX(-50%)', zIndex:0, pointerEvents:'none', opacity:0.55, filter:'saturate(0.85)' }}>
+            <div style={{ position:'absolute', left:'50%', bottom:'-18px', transform:'translateX(-50%)', width:'210px', height:'90px', borderRadius:'50%', background:'radial-gradient(ellipse, rgba(248,127,214,0.30), transparent 70%)' }} />
             <LemurDancer anim={lemurAnim} size={120} tapLane={tapFlash} tapKey={tapCount} />
           </div>
           {LEMUR_BEATS.map((beat, laneIdx) => {
@@ -390,18 +504,26 @@ export default function LemurMission() {
             const isFlashing = tapFlash === laneIdx;
             return (
               <div key={beat.id} style={{ flex:1, position:'relative', borderRight:laneIdx<4?'1px solid rgba(255,255,255,0.05)':'none', overflow:'hidden', zIndex:1 }}>
-                <div style={{ position:'absolute', inset:0, background:`linear-gradient(to bottom,${beat.color}04 0%,transparent 50%,${beat.color}08 100%)`, pointerEvents:'none' }} />
-                <div style={{ position:'absolute', bottom:0, left:0, right:0, height:'88px', background:`linear-gradient(to top,${beat.color}${isFlashing?'55':'18'},transparent)`, transition:'background 0.08s', pointerEvents:'none', borderTop:`1.5px solid ${beat.color}${isFlashing?'CC':'40'}`, boxShadow:isFlashing?`0 0 16px ${beat.color}66`:'none' }} />
-                <div style={{ position:'absolute', top:'6px', left:0, right:0, textAlign:'center', fontSize:'0.55rem', fontWeight:700, color:`${beat.color}70`, textTransform:'uppercase', letterSpacing:'0.07em', pointerEvents:'none' }}>{beat.label}</div>
+                <div style={{ position:'absolute', inset:0, background:`linear-gradient(to bottom,${beat.color}04 0%,transparent 45%,${beat.color}10 100%)`, pointerEvents:'none' }} />
+                {/* the lane's glow below the line, brightening on a tap */}
+                <div style={{ position:'absolute', top:`${HIT_Y}%`, left:0, right:0, bottom:0, background:`linear-gradient(to bottom,${beat.color}${isFlashing?'4D':'14'},transparent)`, transition:'background 0.08s', pointerEvents:'none' }} />
+                {/* ⚠️⚠️ THE HIT LINE AND THE RECEPTOR. A rhythm game has to say, without
+                    words, "the beat is judged HERE". There was no line and no target: the
+                    note stopped in empty space and the only ring on screen was a button in
+                    the row below, which the note never reached.
+                    🚫 Do not remove the receptor to "clean up" the lane. It is the one
+                       thing the student's eye tracks. */}
+                <div style={{ position:'absolute', top:`${HIT_Y}%`, left:0, right:0, height:2, background:`linear-gradient(to right, transparent, ${beat.color}${isFlashing?'FF':'99'}, transparent)`, boxShadow:isFlashing?`0 0 14px ${beat.color}`:'none', transition:'box-shadow 0.08s', pointerEvents:'none', zIndex:3 }} />
+                <div style={{ position:'absolute', top:`${HIT_Y}%`, left:'50%', transform:`translate(-50%,-50%) scale(${isFlashing?1.18:1})`, width:'54px', height:'54px', borderRadius:'50%', border:`2px dashed ${beat.color}${isFlashing?'FF':'66'}`, background:isFlashing?`radial-gradient(circle,${beat.color}55,transparent 70%)`:'transparent', boxShadow:isFlashing?`0 0 22px ${beat.color}99`:'none', transition:'all 0.1s', pointerEvents:'none', zIndex:3 }} />
                 {laneNotes.map(note => {
                   if (note.state === 'missed') return null;
                   const yPct = note.progress * 100;
                   const isHit = note.state === 'hit';
                   const hitFade = isHit ? Math.max(0, 1 - (note.progress - (note.hitAt || 0)) * 10) : 1;
-                  return (<div key={note.id} style={{ position:'absolute', left:'50%', top:`${Math.min(yPct,91)}%`, width:'50px', height:'50px', borderRadius:'50%', background:isHit?`radial-gradient(circle,white 0%,${beat.color} 50%,transparent 100%)`:`radial-gradient(circle,rgba(255,255,255,0.95) 0%,${beat.color} 45%,${beat.color}55 100%)`, border:`2.5px solid ${beat.color}`, boxShadow:isHit?`0 0 28px 12px ${beat.color}88`:`0 0 12px 3px ${beat.color}66,inset 0 1px 0 rgba(255,255,255,0.5)`, display:'flex', alignItems:'center', justifyContent:'center', opacity:isHit?hitFade:1, transform:isHit?`translateX(-50%) scale(${1.3+(1-hitFade)*0.3})`:'translateX(-50%) scale(1)', pointerEvents:'none', zIndex:2, animation:!isHit&&note.progress<0.08?'noteSlide 0.12s ease-out':'none' }}><div style={{ width:'12px', height:'12px', borderRadius:'50%', background:'white', opacity:0.9 }}/></div>);
+                  return (<div key={note.id} style={{ position:'absolute', left:'50%', top:`${Math.min(yPct,HIT_Y)}%`, width:'50px', height:'50px', borderRadius:'50%', background:isHit?`radial-gradient(circle,white 0%,${beat.color} 50%,transparent 100%)`:`radial-gradient(circle,rgba(255,255,255,0.95) 0%,${beat.color} 45%,${beat.color}55 100%)`, border:`2.5px solid ${beat.color}`, boxShadow:isHit?`0 0 28px 12px ${beat.color}88`:`0 0 12px 3px ${beat.color}66,inset 0 1px 0 rgba(255,255,255,0.5)`, display:'flex', alignItems:'center', justifyContent:'center', opacity:isHit?hitFade:1, transform:isHit?`translate(-50%,-50%) scale(${1.3+(1-hitFade)*0.3})`:'translate(-50%,-50%) scale(1)', pointerEvents:'none', zIndex:4, animation:!isHit&&note.progress<0.08?'noteSlide 0.12s ease-out':'none' }}><div style={{ width:'12px', height:'12px', borderRadius:'50%', background:'white', opacity:0.9 }}/></div>);
                 })}
                 {feedback.filter(f => f.lane === laneIdx).map(f => (
-                  <div key={f.id} style={{ position:'absolute', bottom:'96px', left:0, right:0, textAlign:'center', fontSize:'0.72rem', fontWeight:800, color:f.labelColor, pointerEvents:'none', zIndex:10, textShadow:`0 0 10px ${f.labelColor}`, animation:'feedbackFloat 0.85s ease-out forwards' }}>
+                  <div key={f.id} style={{ position:'absolute', top:`calc(${HIT_Y}% - 62px)`, left:0, right:0, textAlign:'center', fontSize:'0.72rem', fontWeight:800, color:f.labelColor, pointerEvents:'none', zIndex:10, textShadow:`0 0 10px ${f.labelColor}`, animation:'feedbackFloat 0.85s ease-out forwards' }}>
                     {f.label}<div style={{ fontSize:'0.65rem', color:'white', opacity:0.9, fontFamily:'monospace' }}>+{f.pts}</div>
                   </div>
                 ))}
@@ -423,7 +545,11 @@ export default function LemurMission() {
             );
           })}
         </div>
-        <StudentGuide screen="mission-lemur" />
+        {/* 🚫 NO StudentGuide ON THIS SCREEN. Dr. Cam is a fixed element in the bottom-right
+            corner and it sits directly on top of the fifth lane button, so the Resting lane
+            could not be tapped. It is on every other phase of this mission, including the
+            one immediately before and after, and nobody needs a help bot during a
+            sixty-second rhythm game. */}
       </div>
     );
   }
@@ -507,7 +633,11 @@ export default function LemurMission() {
                 </div>
               ))}
             </div>
-            <div style={{ padding:'0.55rem 0.7rem', background:'rgba(255,255,255,0.05)', borderRadius:'10px', borderLeft:`3px solid ${matchedTop?'#6EE7A0':'#FFD93D'}` }}>
+            {/* 🚫 No left accent bar on this card. It was a 3px green/amber stripe and it is
+                the only element on the results screen shaped like that, so it read as a
+                stray line rather than as emphasis. The coloured behaviour name inside the
+                sentence already carries the meaning. */}
+            <div style={{ padding:'0.6rem 0.8rem', background:'rgba(255,255,255,0.05)', borderRadius:'10px' }}>
               <p style={{ fontSize:'0.78rem', color:'rgba(255,255,255,0.82)', lineHeight:1.55, margin:0 }}>
                 {matchedTop
                   ? <><strong style={{ color:topRealBeat.color }}>{topRealBeat.label}</strong> was most common in the game - matching real lemur field data! Did your tally agree?</>
@@ -531,8 +661,10 @@ export default function LemurMission() {
 
   const totalObs = BEHAVIOURS.reduce((s, b) => s + counts[b.key], 0);
   const gamePct  = { feeding: LEMUR_REAL_PCT.foraging, resting: LEMUR_REAL_PCT.sunbathing + LEMUR_REAL_PCT.resting, moving: LEMUR_REAL_PCT.leaping, social: LEMUR_REAL_PCT.calling };
-  const obsMax   = Math.max(...BEHAVIOURS.map(b => counts[b.key]), 1);
-  const BAR_H    = 80;
+  // 🚫 `obsMax` and `BAR_H` are gone on purpose. They were the two halves of the broken
+  //    comparison: bar height = count / obsMax * BAR_H for your series, and
+  //    pct / max(gamePct) * BAR_H for the real-world one — two different scales on the same
+  //    chart. The comparison chart below shares a single 0-100% axis now and needs neither.
   const maxDiffIdx = BEHAVIOURS.reduce((bestIdx, b, i) => {
     const obsPct = totalObs > 0 ? (counts[b.key] / totalObs) * 100 : 0;
     const diff   = Math.abs(obsPct - (gamePct[b.key] || 0));
@@ -569,33 +701,76 @@ export default function LemurMission() {
         </div>
       )}
       {!showResult && (
-        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', padding:'1rem', maxWidth:'600px', margin:'0 auto', width:'100%' }}>
+        <div style={{ flex:'1 1 0', minHeight:0, overflowY:'auto', width:'100%', paddingTop:'1rem', paddingBottom:'1rem', paddingLeft:'max(1rem, calc((100% - 600px) / 2))', paddingRight:'max(1rem, calc((100% - 600px) / 2))' }}>
           <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1rem 1.2rem', boxShadow:'0 8px 32px rgba(0,0,0,0.08)', marginBottom:'1rem' }}>
-            <p style={{ fontSize:'0.72rem', fontWeight:800, color:'#7A6E8A', textTransform:'uppercase', letterSpacing:'0.08em', margin:'0 0 0.75rem' }}>Your Observation vs Real-World Data</p>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'0.5rem', alignItems:'end', marginBottom:'0.5rem' }}>
+            {/* ⚠️⚠️ THE TWO SERIES WERE DRAWN ON DIFFERENT SCALES, ON THE ONE SCREEN WHOSE
+                WHOLE JOB IS COMPARING THEM. Your bars were scaled to YOUR largest count
+                (`counts / obsMax`) and the real-world bars to THEIR largest value
+                (`gPct / gMax`), so two bars of the same height meant nothing. Worked
+                through with 5/1/1/1 taps:
+
+                  Feeding  yours 63%  real 32%  gap 31 pts  ->  80px vs 71px   (9px apart)
+                  Resting  yours 13%  real 36%  gap 23 pts  ->  16px vs 80px  (64px apart)
+
+                The question under this chart asks which behaviour had the BIGGEST
+                difference. The picture made the biggest gap look like the smallest and a
+                smaller gap look enormous — it answered the question wrongly.
+                ✅ One shared 0-100% axis. Both series are percentages of the same whole, so
+                   the same width has to mean the same percentage.
+                🚫 Never scale a series to its own maximum on a comparison chart.
+                🚫 Do not mark which gap is the largest. That is the quiz answer. */}
+            <p style={{ fontSize:'0.78rem', fontWeight:800, color:'var(--jungle-deep)', textTransform:'uppercase', letterSpacing:'0.08em', margin:'0 0 0.2rem' }}>Your Observation vs Real-World Data</p>
+            <p style={{ fontSize:'0.74rem', color:'#7b857d', margin:'0 0 0.9rem' }}>Both bars are a share of all behaviour seen, so they can be compared directly.</p>
+
+            <div style={{ display:'flex', gap:'1.1rem', marginBottom:'0.9rem' }}>
+              <span style={{ display:'flex', alignItems:'center', gap:'0.4rem', fontSize:'0.72rem', fontWeight:700, color:'#48544b' }}>
+                <span style={{ width:20, height:11, borderRadius:3, background:'#5a6a5e' }} />You
+              </span>
+              <span style={{ display:'flex', alignItems:'center', gap:'0.4rem', fontSize:'0.72rem', fontWeight:700, color:'#48544b' }}>
+                <span style={{ width:20, height:11, borderRadius:3, border:'1.5px solid #5a6a5e', background:'repeating-linear-gradient(135deg,#5a6a5e33 0 4px,transparent 4px 8px)', boxSizing:'border-box' }} />Real lemurs
+              </span>
+            </div>
+
+            <div style={{ display:'flex', flexDirection:'column', gap:'0.8rem' }}>
               {BEHAVIOURS.map(b => {
                 const obsPct = totalObs > 0 ? Math.round((counts[b.key] / totalObs) * 100) : 0;
-                const gPct = gamePct[b.key] || 0;
-                const obsH = Math.round((counts[b.key] / obsMax) * BAR_H);
-                const gMax = Math.max(...Object.values(gamePct), 1);
-                const gH = Math.round((gPct / gMax) * BAR_H);
-                const isTop = counts[b.key] === maxCount && maxCount > 0;
+                const gPct   = gamePct[b.key] || 0;
                 return (
-                  <div key={b.key} style={{ display:'flex', flexDirection:'column', alignItems:'center' }}>
-                    <div style={{ display:'flex', gap:'3px', alignItems:'flex-end', height:`${BAR_H}px`, marginBottom:'4px' }}>
-                      <div style={{ width:'26px', height:`${Math.max(obsH,3)}px`, background:isTop?b.color:`${b.color}88`, borderRadius:'4px 4px 0 0', transition:'height 0.4s ease', display:'flex', alignItems:'flex-start', justifyContent:'center', paddingTop:'2px' }}>
-                        {obsPct > 0 && <span style={{ fontSize:'0.62rem', fontWeight:800, color:'white', lineHeight:1 }}>{obsPct}%</span>}
-                      </div>
-                      <div style={{ width:'26px', height:`${Math.max(gH,3)}px`, background:`${b.color}44`, border:`1.5px dashed ${b.color}88`, borderRadius:'4px 4px 0 0', boxSizing:'border-box' }} />
+                  <div key={b.key}>
+                    <div style={{ display:'flex', alignItems:'center', gap:'0.4rem', marginBottom:'0.3rem' }}>
+                      <span style={{ width:9, height:9, borderRadius:'50%', background:b.color, flexShrink:0 }} />
+                      <span style={{ fontSize:'0.84rem', fontWeight:700, color:'var(--jungle-deep)' }}>{b.label}</span>
                     </div>
-                    <span style={{ fontSize:'0.62rem', color:isTop?b.color:'#888', fontWeight:isTop?800:600, textAlign:'center', lineHeight:1.2 }}>{b.label}</span>
+                    {[['You', obsPct, true], ['Real lemurs', gPct, false]].map(([who, pct, solid]) => (
+                      <div key={who} style={{ display:'flex', alignItems:'center', gap:'0.5rem', marginBottom:'0.22rem' }}>
+                        <span style={{ width:66, flexShrink:0, fontSize:'0.66rem', fontWeight:600, color:'#8d968f' }}>{who}</span>
+                        <div style={{ position:'relative', flex:1, height:15, borderRadius:8, background:'#F1F0F4' }}>
+                          {[25, 50, 75].map(t => (
+                            <div key={t} style={{ position:'absolute', left:`${t}%`, top:0, bottom:0, width:1, background:'rgba(0,0,0,0.07)' }} />
+                          ))}
+                          <div style={{ position:'absolute', left:0, top:0, bottom:0, width:`${pct}%`, minWidth:pct > 0 ? 7 : 0, borderRadius:8,
+                            ...(solid
+                              ? { background:b.color }
+                              : { border:`1.5px solid ${b.color}`, background:`repeating-linear-gradient(135deg,${b.color}44 0 4px,transparent 4px 8px)`, boxSizing:'border-box' }),
+                            transition:'width 0.4s ease' }} />
+                        </div>
+                        <span style={{ width:34, flexShrink:0, textAlign:'right', fontSize:'0.8rem', fontWeight:800, color:'var(--jungle-deep)', fontVariantNumeric:'tabular-nums' }}>{pct}%</span>
+                      </div>
+                    ))}
                   </div>
                 );
               })}
             </div>
-            <div style={{ display:'flex', gap:'1rem', justifyContent:'center', marginTop:'0.4rem' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:'4px' }}><div style={{ width:'12px', height:'10px', background:'#7A6E8A', borderRadius:'2px' }} /><span style={{ fontSize:'0.65rem', color:'#666', fontWeight:600 }}>Your observation</span></div>
-              <div style={{ display:'flex', alignItems:'center', gap:'4px' }}><div style={{ width:'12px', height:'10px', background:'rgba(122,110,138,0.25)', border:'1.5px dashed #7A6E8A88', borderRadius:'2px', boxSizing:'border-box' }} /><span style={{ fontSize:'0.65rem', color:'#666', fontWeight:600 }}>Real-world data</span></div>
+
+            {/* the axis the two series now share */}
+            <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', marginTop:'0.5rem' }}>
+              <span style={{ width:66, flexShrink:0 }} />
+              <div style={{ position:'relative', flex:1, height:14 }}>
+                {[0, 25, 50, 75, 100].map(t => (
+                  <span key={t} style={{ position:'absolute', left:`${t}%`, transform:t === 0 ? 'none' : t === 100 ? 'translateX(-100%)' : 'translateX(-50%)', fontSize:'0.6rem', fontWeight:700, color:'#a6aea8' }}>{t}%</span>
+                ))}
+              </div>
+              <span style={{ width:34, flexShrink:0 }} />
             </div>
           </div>
           <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.2rem', boxShadow:'0 8px 32px rgba(0,0,0,0.08)', marginBottom:'1rem' }}>
