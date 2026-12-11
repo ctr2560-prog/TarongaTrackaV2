@@ -156,9 +156,21 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isWildlyStaff();
 
-      allow create: if request.auth != null && request.auth.token.email == email
+      // ⚠️⚠️ COMPARED CASE-INSENSITIVELY, AND THAT IS THE WHOLE BUG. The profile document is
+      //    keyed by the LOWERCASED address (sign-up and sign-in have always written it that
+      //    way), but Firebase hands back `token.email` in whatever case the teacher
+      //    registered with. `token.email == email` therefore REFUSED the sign-up write for
+      //    anyone with a capital letter in their address: the account was created, the
+      //    profile document was not, so the school they had just typed was never saved, the
+      //    dashboard showed "add your school", and Create Class would not make a class.
+      // ⚠️ Both sides are lowered, so a teacher whose document still sits under the raw-case
+      //    id keeps full access to it. 🚫 Do not tighten this back to an exact match without
+      //    first migrating every mixed-case teacher document.
+      allow create: if request.auth != null
+                    && request.auth.token.email.lower() == email.lower()
                     && !grantsStaffRole(request.resource.data);
-      allow update: if request.auth != null && request.auth.token.email == email
+      allow update: if request.auth != null
+                    && request.auth.token.email.lower() == email.lower()
                     && (!grantsStaffRole(request.resource.data)
                         || roleOf(request.resource.data) == roleOf(resource.data));
       // Existing staff may set anyone's role, which is how a new staff member is appointed.
@@ -168,9 +180,13 @@ service cloud.firestore {
       // unaffected. Additive to the self-write rule above.
       allow delete: if isWildlyStaff();
 
-      // Each teacher's class list subcollection
+      // Each teacher's class list subcollection.
+      // ⚠️ Also case-insensitive, for the same reason. These still hang off the RAW email
+      //    (see AppContext), so a mixed-case teacher's existing classes keep working, and a
+      //    lowercase path would work too if they are ever migrated.
       match /classes/{classCode} {
-        allow read, write: if request.auth != null && request.auth.token.email == email;
+        allow read, write: if request.auth != null
+                           && request.auth.token.email.lower() == email.lower();
       }
     }
 
@@ -334,6 +350,24 @@ service cloud.firestore {
     //
     // ⚠️ `teachers/{email}.role` still exists as a PROFILE field and still drives some client-side
     //    UI in Wildly. It confers NO access. Never make it authoritative again.
+    // ⚠️⚠️ THESE TWO WERE DELETED WHILE THEIR CALLS WERE LEFT BEHIND, and an undefined
+    //    function reference is a COMPILE ERROR — so this file has not been deployable since
+    //    ffaf889 ("staff is now an explicit email allowlist"), which removed them. Every
+    //    `firebase deploy --only firestore:rules` since would have failed, and production
+    //    has been running whatever ruleset was live before that commit.
+    // ⚠️ Keeping them is the documented intent: `teachers/{email}.role` confers no access
+    //    any more, but the self-grant guard stays as defence in depth so a teacher cannot
+    //    write themselves a staff role into their own profile document.
+    // 🚫 Do not delete a rules helper without grepping for its callers. There is no build
+    //    step over this file in the repo, so nothing tells you until a deploy is refused.
+    function roleOf(data) {
+      return ('role' in data) ? data.role : null;
+    }
+
+    function grantsStaffRole(data) {
+      return roleOf(data) in ['Education Staff', 'Curriculum Leader', 'School Leader'];
+    }
+
     function isWildlyStaff() {
       return request.auth != null
         && (isRootAdmin() || exists(/databases/$(database)/documents/staffAdmins/$(request.auth.token.email)));

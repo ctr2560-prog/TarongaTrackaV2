@@ -1,6 +1,7 @@
 import { science2024, pdhpe2024, pdhpeK6_2024 } from '../data/syllabusTransition';
 import { useState, useEffect } from 'react';
-import { doc, getDoc, serverTimestamp, setDoc, increment, arrayUnion } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, increment, arrayUnion } from 'firebase/firestore';
+import nswSchools from '../data/nswPublicSchools.json';
 import { db } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { openTeacherInfoSheet } from '../utils/teacherInfoSheet';
@@ -95,6 +96,10 @@ const CC_CSS = `
   transition: border-color 0.15s;
 }
 .cc-input::placeholder { color: #A3ADA6; }
+.cc-sugs { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #E2E6DF; border-radius: 12px; box-shadow: 0 12px 28px rgba(20,35,27,0.14); overflow: hidden; max-height: 260px; overflow-y: auto; }
+.cc-sugs button { display: block; width: 100%; text-align: left; padding: 0.6rem 0.8rem; border: none; background: none; cursor: pointer; font-size: 0.9rem; color: #14231B; font-weight: 600; }
+.cc-sugs button:hover { background: #F2F6F1; }
+.cc-sugs button span { font-weight: 500; color: #8A9490; font-size: 0.8rem; margin-left: 0.4rem; }
 .cc-input:focus { outline: none; border-color: #1A5238; }
 
 /* Stage and subject are short, closed lists. A segmented row shows every option at once, which
@@ -330,7 +335,7 @@ const NSW_OUTCOMES = new Date().getFullYear() >= SYLLABUS_2027_FROM ? OUTCOMES_2
 
 
 export default function CreateClassScreen() {
-  const { setCurrentScreen, teacherEmail, teacher, authLoading, demoMode, teacherProfile } = useApp();
+  const { setCurrentScreen, teacherEmail, teacherProfileId, teacher, authLoading, demoMode, teacherProfile } = useApp();
 
   useEffect(() => {
     if (!authLoading && !teacher && !demoMode) setCurrentScreen('teacherLogin');
@@ -338,7 +343,31 @@ export default function CreateClassScreen() {
 
   const [newClassName,    setNewClassName]    = useState('');
   const [newClassStage,   setNewClassStage]   = useState(4);
-  const schoolName = teacherProfile?.schoolName || '';
+  // ⚠️⚠️ A MISSING PROFILE SCHOOL MUST NOT STOP A TEACHER MAKING A CLASS. It used to: the
+  //    Create button was disabled and `createClass` returned, and the only way forward was
+  //    to go back to the dashboard and get the nudge to save — which is precisely the thing
+  //    that was failing. A teacher standing in front of a class could not proceed at all.
+  // ✅ If the profile has no school they can type it HERE, and the class is created with it.
+  // ⚠️ The class document carries `schoolName` itself, and the dashboard already falls back
+  //    to the school on a teacher's first active class, so the school survives even if the
+  //    profile write below fails. 🚫 Do not make that profile write block the class.
+  const [schoolDraft,     setSchoolDraft]     = useState('');
+  const [schoolSugsOpen,  setSchoolSugsOpen]  = useState(false);
+  const [extraSchools,    setExtraSchools]    = useState([]);
+  const profileSchool = teacherProfile?.schoolName || '';
+  const schoolName    = profileSchool || schoolDraft.trim();
+
+  useEffect(() => {
+    if (profileSchool) return;
+    getDocs(collection(db, 'schools'))
+      .then(snap => {
+        const known = new Set(nswSchools.map(s => s.name.toLowerCase()));
+        setExtraSchools(snap.docs
+          .map(d => ({ name: (d.data().name || '').trim(), suburb: '', postcode: '' }))
+          .filter(s => s.name && !known.has(s.name.toLowerCase())));
+      })
+      .catch(() => setExtraSchools([]));
+  }, [profileSchool]);
   const [newLocation,     setNewLocation]     = useState('taronga-sydney');
   const [newSubject,      setNewSubject]      = useState('science');
   const [zzConsentChecked, setZzConsentChecked] = useState(false);
@@ -367,6 +396,16 @@ export default function CreateClassScreen() {
 
   const createClass = async () => {
     if (!newClassName.trim() || !schoolName) return;
+    // ⚠️⚠️ BEST EFFORT, AND DELIBERATELY NOT AWAITED BEFORE THE CLASS IS MADE. If the
+    //    teacher typed their school here because their profile had none, record it on the
+    //    profile so they are not asked again — but a failure must not cost them the class.
+    //    The class document carries `schoolName` itself and the dashboard falls back to the
+    //    school on a teacher's first active class, so the school survives either way.
+    // 🚫 Never put this behind an await that the class creation depends on.
+    if (!profileSchool && teacherProfileId) {
+      setDoc(doc(db, 'teachers', teacherProfileId), { schoolName }, { merge: true })
+        .catch(err => console.warn('[create-class] could not save the school to the profile:', err?.code || err));
+    }
     // ⚠️ Wording tracks the checkbox above — it is a commitment to obtain consent, not a claim
     //    that it already exists.
     // ⚠️ ALL THREE FILMING MODES, not just ZooSnooz. Evolve films a piece to camera at every
@@ -579,9 +618,43 @@ export default function CreateClassScreen() {
 
             <div className="cc-field">
               <label className="cc-label">School</label>
-              {schoolName
-                ? <p className="cc-school">{schoolName} <span>from your profile</span></p>
-                : <p className="cc-school is-missing">No school on your profile yet. Add it on the dashboard first, or your classes cannot earn points.</p>}
+              {profileSchool ? (
+                <p className="cc-school">{profileSchool} <span>from your profile</span></p>
+              ) : (
+                <>
+                  <p className="cc-school is-missing" style={{ marginBottom:'0.5rem' }}>
+                    No school on your profile yet. Type it here and this class will still be created.
+                  </p>
+                  <div style={{ position:'relative', maxWidth:'420px' }}>
+                    <input
+                      type="text"
+                      className="cc-input"
+                      value={schoolDraft}
+                      onChange={e => { setSchoolDraft(e.target.value); setSchoolSugsOpen(true); }}
+                      onFocus={() => setSchoolSugsOpen(true)}
+                      onBlur={() => setTimeout(() => setSchoolSugsOpen(false), 150)}
+                      placeholder="Start typing your school…"
+                    />
+                    {schoolSugsOpen && schoolDraft.trim().length >= 2 && (() => {
+                      const q = schoolDraft.trim().toLowerCase();
+                      const sugs = [...nswSchools, ...extraSchools]
+                        .filter(s => s.name.toLowerCase().includes(q) || s.suburb.toLowerCase().includes(q))
+                        .slice(0, 8);
+                      if (!sugs.length) return null;
+                      return (
+                        <div className="cc-sugs">
+                          {sugs.map(s => (
+                            <button type="button" key={s.name + s.suburb}
+                              onMouseDown={() => { setSchoolDraft(s.name); setSchoolSugsOpen(false); }}>
+                              {s.name}{s.suburb ? <span> {s.suburb}{s.postcode ? ` ${s.postcode}` : ''}</span> : null}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </>
+              )}
             </div>
           </section>
 
@@ -626,9 +699,28 @@ export default function CreateClassScreen() {
               {subjectLabel ? <> · <strong>{subjectLabel}</strong></> : null}
               {schoolName ? <> · {schoolName}</> : null}
             </p>
-            <button className="cc-go" onClick={createClass} disabled={!canCreate}>
-              {creatingClass ? 'Creating…' : 'Create class'}
-            </button>
+            {/* ⚠️ A DISABLED BUTTON HAS TO SAY WHY, WHERE IT IS. `canCreate` fails on four
+                different conditions and the button just went grey; the only explanation for
+                the commonest one — no school on the profile — was a red line in the School
+                section further up the page, which a teacher scrolling to the bottom to press
+                Create never sees. `createClass` also returned silently on the same check.
+                🚫 Do not add another condition to `canCreate` without adding its reason. */}
+            <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:'0.4rem' }}>
+              <button className="cc-go" onClick={createClass} disabled={!canCreate}>
+                {creatingClass ? 'Creating…' : 'Create class'}
+              </button>
+              {!creatingClass && !canCreate && (
+                <p style={{ margin:0, fontSize:'0.8rem', fontWeight:600, color:'#B91C1C', textAlign:'right', maxWidth:'320px', lineHeight:1.4 }}>
+                  {!schoolName
+                    ? 'Type your school in the School box above.'
+                    : !newClassName.trim()
+                      ? 'Give the class a name.'
+                      : (filmingMode && !zzConsentChecked)
+                        ? 'Tick the consent box above to continue.'
+                        : 'Something above is not finished yet.'}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* ── Outcomes ── */}

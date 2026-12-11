@@ -367,7 +367,7 @@ function normalizeSchoolId(name) {
 }
 
 export default function TeacherDashboardScreen() {
-  const { setCurrentScreen, teacherEmail, setSelectedClass, teacher, authLoading, signOutTeacher, demoMode, teacherProfile } = useApp();
+  const { setCurrentScreen, teacherEmail, teacherProfileId, setSelectedClass, teacher, authLoading, signOutTeacher, demoMode, teacherProfile } = useApp();
 
   useEffect(() => {
     if (!authLoading && !teacher && !demoMode) setCurrentScreen('teacherLogin');
@@ -413,6 +413,7 @@ export default function TeacherDashboardScreen() {
   const [showSetSchoolSugs, setShowSetSchoolSugs] = useState(false);
   const [allSchools,        setAllSchools]        = useState([]);
   const [savingSchool,      setSavingSchool]      = useState(false);
+  const [schoolSaveError,   setSchoolSaveError]   = useState('');
 
   // Classes listener
   useEffect(() => {
@@ -550,14 +551,38 @@ export default function TeacherDashboardScreen() {
     setFeedbackSubmitting(false);
   };
 
+  // ⚠️⚠️ THIS USED TO BE `catch {}`, AND THAT IS WHY "IT ISN'T WORKING" WAS ALL ANYONE
+  //    COULD SAY ABOUT IT. Every way this can fail — a rules refusal, App Check, no network,
+  //    being in demo mode with no Firebase Auth user at all — produced exactly the same
+  //    thing on screen: the button said "Saving…", went back to "Save", and the nudge
+  //    stayed put. No message to the teacher and nothing in the console to debug from.
+  // ⚠️ DEMO MODE CANNOT SAVE, BY CONSTRUCTION. `demo@zoo` never signs in to Firebase, so
+  //    `request.auth` is null and the rule on `teachers/{email}` refuses the write. That is
+  //    correct behaviour and it has to SAY so, because the dashboard otherwise looks
+  //    identical to a real account.
+  // 🚫 Never swallow this again. It is the fourth silent failure recorded in this codebase.
   const saveSchoolToProfile = async () => {
     const name = setSchoolInput.trim();
-    if (!name || !teacherEmail) return;
+    if (!name || !teacherProfileId) return;
+    if (demoMode) {
+      setSchoolSaveError('This is the demo account, so nothing is saved. Sign in with a real teacher account to set your school.');
+      return;
+    }
     setSavingSchool(true);
+    setSchoolSaveError('');
     try {
-      await setDoc(doc(db, 'teachers', teacherEmail), { schoolName: name }, { merge: true });
+      // 🚫 `teacherProfileId`, not `teacherEmail` — see AppContext. Writing the raw form
+      //    creates a second profile document that sign-up and sign-in never look at.
+      await setDoc(doc(db, 'teachers', teacherProfileId), { schoolName: name }, { merge: true });
       setSetSchoolInput('');
-    } catch {}
+    } catch (err) {
+      console.error('[teacher-dashboard] could not save school', err);
+      setSchoolSaveError(
+        err?.code === 'permission-denied'
+          ? 'Your account was not allowed to save this. Try signing out and back in, then tell Taronga if it keeps happening.'
+          : `Could not save your school (${err?.code || 'unknown error'}). Check your connection and try again.`
+      );
+    }
     setSavingSchool(false);
   };
 
@@ -724,6 +749,11 @@ export default function TeacherDashboardScreen() {
                     {savingSchool ? 'Saving…' : 'Save'}
                   </button>
                 </div>
+                {schoolSaveError && (
+                  <p style={{ flexBasis:'100%', margin:'0.5rem 0 0', fontSize:'0.82rem', fontWeight:600, color:'#B42318', lineHeight:1.45 }}>
+                    {schoolSaveError}
+                  </p>
+                )}
               </div>
             )}
 

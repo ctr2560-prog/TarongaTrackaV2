@@ -157,13 +157,26 @@ export function AppProvider({ children }) {
     return unsubscribe;
   }, []);
 
+  // ⚠️⚠️ THE PROFILE DOCUMENT IS KEYED BY THE LOWERCASED EMAIL, ALWAYS.
+  //    Sign-up and sign-in have always written it as `email.trim().toLowerCase()`, while
+  //    everything that read it used `user.email` RAW — and Firebase returns the address in
+  //    whatever case it was registered with. For any teacher with a capital letter in their
+  //    address those are TWO DIFFERENT DOCUMENTS: the school they typed at sign-up went into
+  //    one, the dashboard read the other and found nothing, the "add your school" nudge
+  //    appeared, and Create Class refused to make a class because it gates on that school.
+  // ⚠️ The CLASSES SUBCOLLECTION deliberately still hangs off the raw `teacherEmail`
+  //    (`teachers/{teacherEmail}/classes`). Lowercasing that path too would be tidier and
+  //    would ORPHAN THE EXISTING CLASSES of every mixed-case teacher, which is a far worse
+  //    bug than the one being fixed. 🚫 Do not "finish the job" without migrating the data.
+  // 🚫 Never read or write the profile document with a raw email again.
+  const teacherProfileId = (teacherEmail || '').toLowerCase();
   useEffect(() => {
-    if (!teacherEmail) { setTeacherProfile(null); return; }
-    const unsub = onSnapshot(doc(db, 'teachers', teacherEmail), snap => {
+    if (!teacherProfileId) { setTeacherProfile(null); return; }
+    const unsub = onSnapshot(doc(db, 'teachers', teacherProfileId), snap => {
       setTeacherProfile(snap.exists() ? snap.data() : null);
     }, () => setTeacherProfile(null));
     return () => unsub();
-  }, [teacherEmail]);
+  }, [teacherProfileId]);
 
   const clearStudentSession = () => {
     ['tarongaStudentName','tarongaClassCode','tarongaClassStage','tarongaClassSubject',
@@ -191,7 +204,7 @@ export function AppProvider({ children }) {
       classCode,     setClassCode,
       classStage,    setClassStage,
       classSubject,  setClassSubject,
-      teacherEmail,      setTeacherEmail,
+      teacherEmail,      setTeacherEmail,  teacherProfileId,
       adminAccessCode,   setAdminAccessCode,
       selectedClass,     setSelectedClass,
       selectedAdminClass, setSelectedAdminClass,

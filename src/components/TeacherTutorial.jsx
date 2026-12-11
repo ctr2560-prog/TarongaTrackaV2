@@ -183,7 +183,11 @@ export default function TeacherTutorial() {
     try { localStorage.setItem(TOUR_KEY(teacherEmail), 'true'); } catch { /* storage blocked: the profile flag below is the real record */ }
     // The account is what "first time you ever log in" means, so it is stored on the
     // teacher, not the device. A failed write only costs one repeat on another machine.
-    setDoc(doc(db, 'teachers', teacherEmail), { tourSeen: true, tourSeenAt: new Date().toISOString() }, { merge: true })
+    // 🚫 `teacherEmail.toLowerCase()` — the profile document is keyed by the lowercased
+    //    address everywhere (see AppContext). Writing the raw form here created a second
+    //    document for any mixed-case teacher, so `tourSeen` was recorded somewhere the
+    //    tutorial never read it back from and the tour replayed on every login.
+    setDoc(doc(db, 'teachers', (teacherEmail || '').toLowerCase()), { tourSeen: true, tourSeenAt: new Date().toISOString() }, { merge: true })
       .catch(err => console.warn('[tutorial] could not record the tour as seen:', err?.code || err));
   }, [isDemo, teacherEmail, teacherProfile]);
 
