@@ -185,8 +185,8 @@ export default function TigerMission() {
             </p>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.5rem' }}>
               {options.map((opt, i) => (
-                <button key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
-                  style={{ padding:'0.65rem 0.5rem', borderRadius:'var(--t-r-sm)', border:'2px solid transparent', background:'#f4f8f6', color:'var(--jungle-deep)', fontSize:'0.78rem', fontWeight:600, cursor:'pointer', textAlign:'left', transition:'all 0.15s', lineHeight:1.35 }}>
+                <button className="mcq-option" key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
+                  style={{ borderRadius:'var(--t-r-sm)', border:'2px solid transparent', background:'#f4f8f6', color:'var(--jungle-deep)', fontWeight:600, cursor:'pointer', textAlign:'left', transition:'all 0.15s', lineHeight:1.35 }}>
                   {opt}
                 </button>
               ))}
@@ -239,8 +239,8 @@ export default function TigerMission() {
             </p>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.5rem' }}>
               {options.map((opt, i) => (
-                <button key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
-                  style={{ padding:'0.7rem 0.5rem', borderRadius:'var(--t-r-sm)', border:'2px solid transparent', background:'#f4f8f6', color:'var(--jungle-deep)', fontSize:'0.8rem', fontWeight:600, cursor:'pointer', textAlign:'left', transition:'all 0.15s', lineHeight:1.3 }}>
+                <button className="mcq-option" key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
+                  style={{ borderRadius:'var(--t-r-sm)', border:'2px solid transparent', background:'#f4f8f6', color:'var(--jungle-deep)', fontWeight:600, cursor:'pointer', textAlign:'left', transition:'all 0.15s', lineHeight:1.3 }}>
                   {opt}
                 </button>
               ))}

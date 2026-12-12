@@ -158,8 +158,8 @@ export default function ConcertLawnMission() {
             <p style={{ fontSize:'clamp(0.9rem,2vh,1.1rem)', fontWeight:600, color:'var(--jungle-deep)', marginBottom:'clamp(0.8rem,1.5vh,1rem)', lineHeight:1.4, textAlign:'center' }}>{questionText}</p>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'clamp(0.5rem,1vh,0.8rem)' }}>
               {(question?.options || []).map((opt, i) => (
-                <button key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
-                  style={{ textAlign:'center', padding:'clamp(1rem,2.5vh,1.5rem) clamp(0.5rem,1vh,0.8rem)', borderRadius:'var(--t-r-md)', border:'3px solid var(--jungle-light)', background:'white', cursor:'pointer', fontSize:'clamp(0.85rem,1.8vh,1rem)', fontWeight:600, color:'var(--jungle-deep)', lineHeight:1.2, minHeight:'clamp(70px,12vh,90px)', display:'flex', alignItems:'center', justifyContent:'center', touchAction:'manipulation' }}>
+                <button className="mcq-option" key={i} onClick={() => handleQuizAnswer(0, i, correctAnswerIndex)}
+                  style={{ textAlign:'center', borderRadius:'var(--t-r-md)', border:'3px solid var(--jungle-light)', background:'white', cursor:'pointer', fontWeight:600, color:'var(--jungle-deep)', lineHeight:1.2, display:'flex', alignItems:'center', justifyContent:'center', touchAction:'manipulation' }}>
                   {opt}
                 </button>
               ))}

@@ -342,8 +342,8 @@ export default function ChimpMission() {
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.6rem' }}>
               {isEnglish ? (
                 englishOptions.map((opt, i) => (
-                  <button key={i} onClick={() => submitAnswer(i)} disabled={!isValid}
-                    style={{ padding:'0.75rem 0.6rem', borderRadius:'12px', border:`2px solid ${isValid ? 'rgba(100,220,140,0.35)' : 'rgba(255,255,255,0.08)'}`, background: isValid ? 'rgba(100,220,140,0.1)' : 'rgba(255,255,255,0.04)', color: isValid ? 'white' : 'rgba(255,255,255,0.3)', fontSize:'0.8rem', fontWeight:600, cursor: isValid ? 'pointer' : 'not-allowed', textAlign:'left', lineHeight:1.35, transition:'all 0.2s' }}>
+                  <button className="mcq-option" key={i} onClick={() => submitAnswer(i)} disabled={!isValid}
+                    style={{ borderRadius:'12px', border:`2px solid ${isValid ? 'rgba(100,220,140,0.35)' : 'rgba(255,255,255,0.08)'}`, background: isValid ? 'rgba(100,220,140,0.1)' : 'rgba(255,255,255,0.04)', color: isValid ? 'white' : 'rgba(255,255,255,0.3)', fontWeight:600, cursor: isValid ? 'pointer' : 'not-allowed', textAlign:'left', lineHeight:1.35, transition:'all 0.2s' }}>
                     {opt}
                   </button>
                 ))
@@ -354,8 +354,8 @@ export default function ChimpMission() {
                   { label:'Moving',    emoji:'🌿', colour:'#0284C7' },
                   { label:'All equal', emoji:'⚖️', colour:'#2E7D55' },
                 ].map((ans, i) => (
-                  <button key={i} onClick={() => submitAnswer(i)} disabled={!isValid}
-                    style={{ padding:'0.7rem 0.75rem', borderRadius:'12px', border:`2px solid ${isValid ? `${ans.colour}55` : 'rgba(255,255,255,0.08)'}`, background: isValid ? `${ans.colour}18` : 'rgba(255,255,255,0.04)', color: isValid ? 'white' : 'rgba(255,255,255,0.3)', fontSize:'0.92rem', fontWeight:700, cursor: isValid ? 'pointer' : 'not-allowed', textAlign:'center', transition:'all 0.2s', display:'flex', alignItems:'center', justifyContent:'center', gap:'0.45rem' }}>
+                  <button className="mcq-option" key={i} onClick={() => submitAnswer(i)} disabled={!isValid}
+                    style={{ borderRadius:'12px', border:`2px solid ${isValid ? `${ans.colour}55` : 'rgba(255,255,255,0.08)'}`, background: isValid ? `${ans.colour}18` : 'rgba(255,255,255,0.04)', color: isValid ? 'white' : 'rgba(255,255,255,0.3)', fontWeight:700, cursor: isValid ? 'pointer' : 'not-allowed', textAlign:'center', transition:'all 0.2s', display:'flex', alignItems:'center', justifyContent:'center', gap:'0.45rem' }}>
                     <span style={{ fontSize:'1.25rem' }}>{ans.emoji}</span>
                     <span>{ans.label}</span>
                   </button>

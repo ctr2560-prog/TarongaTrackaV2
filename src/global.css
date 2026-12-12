@@ -474,6 +474,22 @@
     html, body { height: 100%; max-width: 100%; }
 
 
+    /* ─── Quiz answer buttons ───────────────────────────────────────────────
+       ⚠️⚠️ ONE DEFINITION OF HOW BIG AN ANSWER IS. Every mission had its own inline
+       sizing and they had drifted badly: four used clamp(1rem,2.5vh,1.5rem) with a
+       min-height of clamp(70px,12vh,90px), the gorilla used its own smaller set, and
+       six more used fixed padding with NO MIN-HEIGHT AT ALL — so a one-word answer
+       collapsed to a third the height of a wrapped one on the next screen.
+       ⚠️ SIZE ONLY. Colour, border and alignment stay inline per mission, because the
+       dark screens and the light screens genuinely differ. 🚫 Do not add colour here.
+       🚫 Do not set padding, min-height or font-size inline on a .mcq-option again —
+          an inline value silently wins and the drift starts over. */
+    .mcq-option {
+      padding: clamp(1rem, 2.5vh, 1.5rem) clamp(0.5rem, 1vh, 0.8rem);
+      min-height: clamp(70px, 12vh, 90px);
+      font-size: clamp(0.85rem, 1.8vh, 1rem);
+    }
+
     /* ─── Skip link (keyboard users) ────────────────────────────────────── */
     .skip-link {
       position: absolute;

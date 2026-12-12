@@ -893,8 +893,8 @@ export default function SeaLionMission() {
             })()}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.75rem' }}>
               {(displayQ?.options || []).map((opt, i) => (
-                <button key={i} onClick={() => handleQuizAnswer(0, i, displayCorrectIdx)}
-                  style={{ textAlign:'center', padding:'clamp(1rem,2.5vh,1.5rem) clamp(0.5rem,1vh,0.8rem)', borderRadius:'var(--t-r-md)', border:'3px solid #AACFE0', background:'white', cursor:'pointer', transition:'all 0.2s ease', fontSize:'clamp(0.85rem,1.8vh,1rem)', fontWeight:600, color:'var(--jungle-deep)', lineHeight:1.2, minHeight:'clamp(70px,12vh,90px)', display:'flex', alignItems:'center', justifyContent:'center', touchAction:'manipulation', WebkitTapHighlightColor:'transparent' }}>
+                <button className="mcq-option" key={i} onClick={() => handleQuizAnswer(0, i, displayCorrectIdx)}
+                  style={{ textAlign:'center', borderRadius:'var(--t-r-md)', border:'3px solid #AACFE0', background:'white', cursor:'pointer', transition:'all 0.2s ease', fontWeight:600, color:'var(--jungle-deep)', lineHeight:1.2, display:'flex', alignItems:'center', justifyContent:'center', touchAction:'manipulation', WebkitTapHighlightColor:'transparent' }}>
                   {opt}
                 </button>
               ))}

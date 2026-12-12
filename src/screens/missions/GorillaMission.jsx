@@ -538,8 +538,8 @@ export default function GorillaMission() {
               </p>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.75rem' }}>
                 {(isEnglish ? mcqQ.stageOptions?.[classStage] : mcqQ.options)?.map((opt, i) => (
-                  <button key={i} onClick={() => !isProcessingAnswer && handleQuizAnswer(0, i, isEnglish ? mcqQ.stageCorrect?.[classStage] : mcqQ.correct)}
-                    style={{ textAlign:'left', padding:'clamp(0.75rem,2vh,1.1rem) clamp(0.5rem,1vh,0.8rem)', borderRadius:'var(--t-r-md)', border:'2px solid rgba(100,220,140,0.35)', background:'rgba(255,255,255,0.07)', cursor:'pointer', fontSize:'clamp(0.82rem,1.7vh,0.95rem)', fontWeight:600, color:'white', lineHeight:1.3, minHeight:'clamp(60px,10vh,80px)', display:'flex', alignItems:'center' }}>
+                  <button className="mcq-option" key={i} onClick={() => !isProcessingAnswer && handleQuizAnswer(0, i, isEnglish ? mcqQ.stageCorrect?.[classStage] : mcqQ.correct)}
+                    style={{ textAlign:'left', borderRadius:'var(--t-r-md)', border:'2px solid rgba(100,220,140,0.35)', background:'rgba(255,255,255,0.07)', cursor:'pointer', fontWeight:600, color:'white', lineHeight:1.3, display:'flex', alignItems:'center' }}>
                     {opt}
                   </button>
                 ))}
