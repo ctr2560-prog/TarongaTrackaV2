@@ -5,6 +5,44 @@ import { getStageQuestions } from '../../utils/helpers';
 import MathsCalculator from '../../components/MathsCalculator';
 import StudentGuide from '../../components/StudentGuide';
 
+// ⚠️⚠️ THE ONLY REAL PROBLEM HERE WAS THE STANZAS, and the fix is this component.
+//    The clue was split on every "\n" and each line became its own <p> with a 0.3rem
+//    margin — so the BLANK lines in "\n\n" became empty paragraphs and the stanza breaks
+//    the riddles are written with collapsed into the same tiny gap as a line break. A
+//    riddle, its direction ("Head to the waterfall") and its question all ran together.
+// ✅ Split on blank lines into stanzas; keep the line breaks inside each one.
+// ⚠️ NOT ITALIC. The whole clue used to be italicised whenever its label happened to
+//    contain the word "Riddle", which also meant the Stage 1-2 clue labelled just "Clue 3"
+//    was set differently from identical content elsewhere. Italic body copy is harder to
+//    read for the children holding four lines in their head in front of an animal.
+// 🚫 Styling stays the mission's own: its sans, its sizes, its green. An earlier pass gave
+//    this a cream paper card and a serif face and it did not belong to the screen around
+//    it. Do not decorate it again.
+function ClueText({ text }) {
+  const stanzas = String(text || '').split(/\n\s*\n/);
+  return (
+    <>
+      {stanzas.map((stanza, si) => {
+        const lines = stanza.split('\n').filter(l => l.trim() !== '');
+        const isQuestion = si === stanzas.length - 1 && stanza.trim().endsWith('?');
+        return (
+          <p key={si} style={{
+            fontSize: '1rem',
+            color: '#333',
+            lineHeight: 1.65,
+            margin: si === 0 ? 0 : '0.85rem 0 0',
+            fontWeight: isQuestion ? 600 : 400,
+          }}>
+            {lines.map((line, li) => (
+              <span key={li} style={{ display: 'block', fontWeight: line.startsWith('Secret location') ? 700 : 'inherit' }}>{line}</span>
+            ))}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 export default function BushwalkMission() {
   const { setCurrentScreen, classStage, classSubject } = useApp();
   const {
@@ -201,10 +239,8 @@ export default function BushwalkMission() {
 
             <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.4rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
               <p style={{ fontSize:'0.72rem', fontWeight:700, color:'#5B8C5A', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.6rem' }}>{clue?.label}</p>
-              <div style={{ background:'#F4F8F4', borderRadius:'var(--t-r-sm)', padding:'1rem', marginBottom:'1.1rem', borderLeft:'3px solid #5B8C5A' }}>
-                {clue?.clue.split('\n').map((line, i) => (
-                  <p key={i} style={{ fontSize:'0.95rem', color:'#333', margin: i === 0 ? 0 : '0.3rem 0 0', lineHeight:1.7, fontStyle: clue.label.includes('Riddle') ? 'italic' : 'normal' }}>{line}</p>
-                ))}
+              <div style={{ background:'#F4F8F4', border:'1px solid #DEE9DE', borderRadius:'var(--t-r-sm)', padding:'1.1rem 1.2rem', marginBottom:'1.1rem' }}>
+                <ClueText text={clue?.clue} />
               </div>
 
               {!showFeedback ? (
@@ -296,11 +332,11 @@ export default function BushwalkMission() {
           </div>
 
           <div style={{ background:'white', borderRadius:'var(--t-r-md)', padding:'1.4rem', boxShadow:'var(--t-shadow-md)', marginBottom:'1rem' }}>
+            {/* 🚫 No left accent stripe — the same shape that was removed from the lemur
+                results card for reading as a stray line rather than as emphasis. */}
             <p style={{ fontSize:'0.72rem', fontWeight:700, color:'#5B8C5A', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:'0.6rem' }}>{clue?.label}</p>
-            <div style={{ background:'#F4F8F4', borderRadius:'var(--t-r-sm)', padding:'1rem', marginBottom:'1rem', borderLeft:'3px solid #5B8C5A' }}>
-              {clue?.clue.split('\n').map((line, i) => (
-                <p key={i} style={{ fontSize: clue.label.includes('Riddle') ? '0.95rem' : '1rem', color:'#333', margin: i === 0 ? 0 : '0.3rem 0 0', lineHeight:1.7, fontStyle: clue.label.includes('Riddle') ? 'italic' : 'normal', fontWeight: line.startsWith('Secret location') ? 700 : 'normal' }}>{line}</p>
-              ))}
+            <div style={{ background:'#F4F8F4', border:'1px solid #DEE9DE', borderRadius:'var(--t-r-sm)', padding:'1.1rem 1.2rem', marginBottom:'1rem' }}>
+              <ClueText text={clue?.clue} />
               {clueIdx === 0 && classSubject === 'maths' && (
                 <div style={{ marginTop:'0.85rem' }}>
                   <button onClick={() => setMiniKeyOpen(o => !o)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', width:'100%', background:'#E3EEE3', border:'1px solid #5B8C5A', borderRadius:miniKeyOpen ? 'var(--t-r-xs) var(--t-r-xs) 0 0' : 'var(--t-r-xs)', padding:'0.38rem 0.8rem', cursor:'pointer', fontSize:'0.78rem', fontWeight:700, color:'#3d5c3c' }}>
