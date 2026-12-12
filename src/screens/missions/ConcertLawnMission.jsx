@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import CountdownRing from '../../components/CountdownRing';
 import { useApp } from '../../context/AppContext';
 import { useStudent } from '../../context/StudentContext';
 import { getStageQuestions } from '../../utils/helpers';
@@ -20,7 +21,6 @@ const STAGE_LABELS = {
   5: 'Leadership Challenge',
 };
 
-const STAGE_EMOJIS = { 1: '🏃', 2: '🤝', 3: '🔄', 4: '🎯', 5: '⭐' };
 
 export default function ConcertLawnMission() {
   const { setCurrentScreen, classStage, classSubject } = useApp();
@@ -45,14 +45,12 @@ export default function ConcertLawnMission() {
     return () => clearTimeout(t);
   }, [classStage, knotActive, knotDone, knotSecs]);
 
-  const formatKnot = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
   const question           = getStageQuestions(currentAnimal, classStage, classSubject)[0];
   const correctAnswerIndex = question?.correct ?? 0;
   const fact               = question?.stageFacts?.[classStage] || question?.fact;
   const challenge          = STAGE_CHALLENGES[classStage] || STAGE_CHALLENGES[1];
   const label              = STAGE_LABELS[classStage]    || STAGE_LABELS[1];
-  const emoji              = STAGE_EMOJIS[classStage]    || '🏃';
   const questionText       = question?.stageVariants?.[classStage] || question?.q || '';
 
   if (phase === 'challenge') {
@@ -67,43 +65,33 @@ export default function ConcertLawnMission() {
         </div>
 
         <div style={{ flex:'1 1 auto', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'1.5rem 1.25rem 2rem', maxWidth:'460px', margin:'0 auto', width:'100%' }}>
-          <div style={{ fontSize:'3.5rem', marginBottom:'0.5rem' }}>{emoji}</div>
           <p style={{ fontSize:'0.65rem', fontWeight:800, color:'rgba(100,220,140,0.8)', textTransform:'uppercase', letterSpacing:'0.14em', margin:'0 0 0.35rem', textAlign:'center' }}>Team Challenge</p>
           <h1 style={{ fontSize:'clamp(1.6rem,5vw,2.2rem)', color:'white', fontWeight:800, margin:'0 0 1.4rem', textAlign:'center', lineHeight:1.1 }}>{label}</h1>
 
-          <div style={{ width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(100,220,140,0.25)', borderRadius:'16px', padding:'1.25rem 1.3rem', marginBottom:'1.4rem', borderLeft:'3px solid rgba(100,220,140,0.6)' }}>
+          <div style={{ width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(100,220,140,0.25)', borderRadius:'16px', padding:'1.25rem 1.3rem', marginBottom:'1.4rem' }}>
             <p style={{ fontSize:'0.65rem', fontWeight:800, color:'rgba(100,220,140,0.75)', textTransform:'uppercase', letterSpacing:'0.12em', margin:'0 0 0.6rem' }}>Your Mission</p>
             <p style={{ fontSize:'1rem', color:'rgba(255,255,255,0.92)', lineHeight:1.65, margin:0, fontWeight:500 }}>{challenge}</p>
           </div>
 
-          <div style={{ width:'100%', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:'12px', padding:'0.85rem 1.1rem', marginBottom:'1.4rem', display:'flex', alignItems:'flex-start', gap:'0.65rem' }}>
-            <span style={{ fontSize:'1.1rem', flexShrink:0, marginTop:'0.05rem' }}>💬</span>
-            <p style={{ fontSize:'0.85rem', color:'rgba(255,255,255,0.65)', lineHeight:1.55, margin:0 }}>
-              Work together as a team. When everyone has completed the challenge, tap the button below to answer a reflection question.
-            </p>
-          </div>
+          {/* ⚠️ The old line here read "Work together as a team. When everyone has
+              completed the challenge, tap the button below to answer a reflection question."
+              - two thirds of it described the button directly underneath it. */}
+          <p style={{ width:'100%', fontSize:'0.85rem', color:'rgba(255,255,255,0.55)', lineHeight:1.55, margin:'0 0 1.4rem', textAlign:'center' }}>
+            Work together as a team.
+          </p>
 
           {classStage === 4 && (
-            <div style={{ width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(100,220,140,0.2)', borderRadius:'16px', padding:'1.1rem 1.2rem', marginBottom:'1.4rem', textAlign:'center' }}>
-              <p style={{ fontSize:'0.62rem', fontWeight:800, color:'rgba(100,220,140,0.75)', textTransform:'uppercase', letterSpacing:'0.13em', margin:'0 0 0.5rem' }}>Human Knot Timer</p>
-              <div style={{ fontSize:'3.8rem', fontWeight:800, fontVariantNumeric:'tabular-nums', color: knotSecs <= 30 && knotActive && !knotDone ? '#FFEB3B' : 'white', lineHeight:1, marginBottom:'0.65rem' }}>
-                {formatKnot(knotSecs)}
-              </div>
-              {knotDone
-                ? <p style={{ fontSize:'0.85rem', fontWeight:700, color:'rgba(100,220,140,0.9)', margin:0 }}>Time is up! Answer the reflection question below.</p>
-                : !knotActive
-                ? <button onClick={() => setKnotActive(true)}
-                    style={{ padding:'0.55rem 1.6rem', borderRadius:'40px', border:'none', background:'rgba(100,220,140,0.2)', color:'rgba(100,220,140,0.95)', fontWeight:700, fontSize:'0.85rem', cursor:'pointer', letterSpacing:'0.06em' }}>
-                    ▶ Start Timer
-                  </button>
-                : <p style={{ fontSize:'0.8rem', color:'rgba(255,255,255,0.5)', margin:0, fontWeight:600 }}>Timer running - untangle the knot!</p>
-              }
+            <div style={{ width:'100%', display:'flex', justifyContent:'center', marginBottom:'1.4rem' }}>
+              {/* ⚠️ Same dial as the three observation-screen timers. See CountdownRing. */}
+              <CountdownRing
+                seconds={knotSecs} total={KNOT_SECONDS} active={knotActive} done={knotDone}
+                onStart={() => setKnotActive(true)} accent="green" />
             </div>
           )}
 
           <button onClick={() => setPhase('quiz')}
             style={{ width:'100%', padding:'1.1rem', borderRadius:'40px', border:'none', background:'linear-gradient(to right,#2A8A40,#1E6A30)', color:'white', fontSize:'1.05rem', fontWeight:700, cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.1em', boxShadow:'0 6px 24px rgba(30,100,50,0.5), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
-            ✅ Done, Answer the Question
+            Done, Answer the Question
           </button>
         </div>
         <StudentGuide screen="mission-concertlawn" />

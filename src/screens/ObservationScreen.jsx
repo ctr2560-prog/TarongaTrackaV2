@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import CountdownRing from '../components/CountdownRing';
 import { useApp } from '../context/AppContext';
 import { useStudent } from '../context/StudentContext';
 import { getStageScaffoldTip, getMinWords, getMathsObservationData, getPdhpeObservationData, getEnglishObservationData, getStageQuestions } from '../utils/helpers';
@@ -1068,76 +1069,58 @@ export default function ObservationScreen() {
               </div>
             </>
           )}
-          <h3 style={{ fontSize:'5rem', fontWeight:800, marginBottom:'1.5rem', fontVariantNumeric:'tabular-nums', color: bushwalkTimerSeconds <= 10 ? '#FFEB3B' : 'white' }}>
-            {bushwalkTimerSeconds}
-          </h3>
-          {!bushwalkTimerActive
-            ? <button onClick={() => setBushwalkTimerActive(true)}
-                style={{ padding:'0.9rem 2.5rem', borderRadius:'var(--t-r-pill)', border:'none', background:'var(--sunset-orange)', color:'white', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.08em', boxShadow:'0 4px 12px rgba(0,0,0,0.3)' }}>
-                {isMaths ? 'Start Listening' : 'Start Listening'}
-              </button>
-            : <p style={{ fontSize:'0.9rem', opacity:0.85, fontWeight:600 }}>{isMaths ? 'Count the sounds… stay still.' : 'Listening now… stay still.'}</p>
-          }
+          <CountdownRing
+            seconds={bushwalkTimerSeconds} total={30} active={bushwalkTimerActive} done={bushwalkTimerDone}
+            onStart={() => setBushwalkTimerActive(true)} accent="white" startLabel="Start" doneLabel="Time's up" />
         </div>
       )}
 
       {/* Concert lawn experience timer */}
       {animalId === 'concert-lawn' && !concertLawnTimerDone && (
         <div style={{ position:'fixed', inset:0, background:'linear-gradient(135deg,#1a3a2a 0%,#2e5c3e 100%)', zIndex:1900, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'2rem', color:'white', textAlign:'center' }}>
-          <h2 className="heading-display" style={{ fontSize:'2.5rem', marginBottom:'0.8rem' }}>
+          {/* ⚠️⚠️ NO FRAMING PARAGRAPH. There used to be one above this box and in EVERY
+              branch it either repeated the instruction directly underneath it - PDHPE said
+              "Take off your shoes if it is safe to do so" above a box reading "Take your
+              shoes off if safe to do so", and English said "Walk to a tree... stand beside
+              it" above "Walk to a tree and stand beside it" - or it was pure throat-clearing
+              that never said what to do ("Maths is not just numbers on a page").
+              🚫 Do not reinstate a sentence of framing. The heading plus the two action
+                 lines is the whole instruction.
+              ⚠️ THREE PROMPTS, NOT SIX. The reasoning was already written here for Stage 3
+                 and below - six "are more than a student can hold while walking around for a
+                 minute" - and it is just as true at Stage 5. Each subject keeps its OWN
+                 three; 🚫 do not merge them into one shared list. */}
+          <h2 className="heading-display" style={{ fontSize:'2.5rem', marginBottom:'1.2rem' }}>
             {isPdhpe ? 'Concert Lawn' : isEnglish ? 'Find Your Tree' : 'Habitat Experience'}
           </h2>
-          <p style={{ fontSize:'1rem', opacity:0.9, maxWidth:'520px', lineHeight:1.7, marginBottom:'1rem' }}>
-            {isPdhpe
-              ? 'Take off your shoes if it is safe to do so. Step onto the grass and notice how it makes you feel.'
-              : isMaths
-              ? 'Maths is not just numbers on a page. Mathematicians use observation, estimation and measurement to understand real places.'
-              : isEnglish
-              ? 'Walk to a tree near the Concert Lawn. Stand beside it. Look up at its branches and down at its roots.'
-              : classStage <= 3
-              // Stage 3 and below get a single instruction. The full version is two sentences of
-              // framing before it says what to do, and the six bullets below are more than a
-              // student can hold while walking around for a minute.
-              ? 'Stand on the grass. This is a habitat too — find out what lives here.'
-              : 'The Concert Lawn is a natural habitat within the zoo. Stand on the grass and observe what makes this environment different from the animal enclosures.'}
-          </p>
-          <div style={{ background:'rgba(255,255,255,0.12)', borderRadius:'14px', padding:'1rem 1.4rem', maxWidth:'480px', marginBottom:'1.5rem', textAlign:'left' }}>
+          <div style={{ background:'rgba(255,255,255,0.12)', borderRadius:'14px', padding:'1.1rem 1.4rem', maxWidth:'440px', marginBottom:'1.6rem', textAlign:'left' }}>
             {isEnglish ? (
               <>
-                <p style={{ fontWeight:700, fontSize:'0.95rem', marginBottom:'0.4rem' }}>Walk to a tree and stand beside it.</p>
-                <p style={{ fontWeight:700, fontSize:'0.95rem', marginBottom:'0.7rem' }}>⏱ Observe it for 60 seconds.</p>
-                <p style={{ fontSize:'0.82rem', opacity:0.85, marginBottom:'0.4rem', fontWeight:600 }}>As you look, think about:</p>
+                <p style={{ fontWeight:700, fontSize:'1rem', margin:'0 0 0.7rem' }}>Walk to a tree and stand beside it.</p>
+                <p style={{ fontSize:'0.82rem', opacity:0.85, margin:'0 0 0.35rem', fontWeight:600 }}>Look at:</p>
                 {[
                   'how tall and wide the trunk is',
-                  'how old you think it might be',
                   'what the bark looks and feels like',
-                  'what the tree might have seen from this spot over the years',
-                  'what season it looks like it is experiencing right now',
-                  'what human quality you could give this tree',
+                  'what this tree might have seen from here',
                 ].map((pt, i) => (
-                  <p key={i} style={{ fontSize:'0.82rem', opacity:0.8, margin:'0.15rem 0', paddingLeft:'0.8rem' }}>– {pt}</p>
+                  <p key={i} style={{ fontSize:'0.85rem', opacity:0.82, margin:'0.2rem 0', paddingLeft:'0.8rem' }}>– {pt}</p>
                 ))}
               </>
             ) : (
               <>
-                <p style={{ fontWeight:700, fontSize:'0.95rem', marginBottom:'0.4rem' }}>Take your shoes off if safe to do so.</p>
-                <p style={{ fontWeight:700, fontSize:'0.95rem', marginBottom:'0.7rem' }}>⏱ Walk on the grass for 60 seconds.</p>
-                <p style={{ fontSize:'0.82rem', opacity:0.85, marginBottom:'0.4rem', fontWeight:600 }}>
-                  {isPdhpe ? 'As you walk, notice:' : 'As you walk, think about:'}
+                <p style={{ fontWeight:700, fontSize:'1rem', margin:'0 0 0.25rem' }}>Take your shoes off if safe to do so.</p>
+                <p style={{ fontWeight:700, fontSize:'1rem', margin:'0 0 0.7rem' }}>Walk on the grass.</p>
+                <p style={{ fontSize:'0.82rem', opacity:0.85, margin:'0 0 0.35rem', fontWeight:600 }}>
+                  {isPdhpe ? 'Notice:' : 'Think about:'}
                 </p>
                 {(isPdhpe ? [
                   'how the grass feels under your feet',
                   'how your body feels in the open space',
-                  'how the fresh air and nature affect your mood',
-                  'how it feels to be active with others around you',
-                  'whether you feel more relaxed, energised or connected',
+                  'whether you feel more relaxed or energised',
                 ] : isMaths ? [
                   'how many steps you take',
                   'the length of your stride',
-                  'whether the ground feels flat, sloped, soft or uneven',
-                  'how the texture compares to concrete or hard surfaces',
-                  'how temperature, distance and area could be measured',
-                  'how this environment changes the way you move',
+                  'whether the ground is flat, sloped, soft or uneven',
                 ] : classStage <= 3 ? [
                   'how the grass feels under your feet',
                   'sounds and smells around you',
@@ -1145,26 +1128,16 @@ export default function ObservationScreen() {
                 ] : [
                   'the texture and temperature of the grass underfoot',
                   'sounds, smells and living things around you',
-                  'how this natural habitat differs from the animal enclosures',
-                  'any insects, birds or plants you can observe',
-                  'how this open green space functions as a habitat',
-                  'how humans and animals share and interact with this space',
+                  'how this habitat differs from the animal enclosures',
                 ]).map((pt, i) => (
-                  <p key={i} style={{ fontSize:'0.82rem', opacity:0.8, margin:'0.15rem 0', paddingLeft:'0.8rem' }}>– {pt}</p>
+                  <p key={i} style={{ fontSize:'0.85rem', opacity:0.82, margin:'0.2rem 0', paddingLeft:'0.8rem' }}>– {pt}</p>
                 ))}
               </>
             )}
           </div>
-          <h3 style={{ fontSize:'5rem', fontWeight:800, marginBottom:'1.5rem', fontVariantNumeric:'tabular-nums', color: concertLawnTimerSeconds <= 10 ? '#FFEB3B' : 'white' }}>
-            {concertLawnTimerSeconds}
-          </h3>
-          {!concertLawnTimerActive
-            ? <button onClick={() => setConcertLawnTimerActive(true)}
-                style={{ padding:'0.9rem 2.5rem', borderRadius:'var(--t-r-pill)', border:'none', background:'var(--sunset-orange)', color:'white', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.08em', boxShadow:'0 4px 12px rgba(0,0,0,0.3)' }}>
-                ▶ Start Timer
-              </button>
-            : <p style={{ fontSize:'0.9rem', opacity:0.85, fontWeight:600 }}>{isEnglish ? 'Observe your tree now…' : 'Walk on the grass now…'}</p>
-          }
+          <CountdownRing
+            seconds={concertLawnTimerSeconds} total={60} active={concertLawnTimerActive} done={concertLawnTimerDone}
+            onStart={() => setConcertLawnTimerActive(true)} accent="white" startLabel="Start" doneLabel="Time's up" />
         </div>
       )}
 
@@ -1186,22 +1159,9 @@ export default function ObservationScreen() {
               ? 'Stop. Stand still and use your senses. What can you SEE, HEAR and SMELL around the tiger?'
               : 'Stop. Look closely at the tiger. What behaviours, features and adaptations can you observe?'}
           </p>
-          <h3 style={{ fontSize:'5rem', fontWeight:800, marginBottom:'1.5rem', fontVariantNumeric:'tabular-nums', color: tigerTimerSeconds <= 10 ? '#FFEB3B' : 'white' }}>
-            {tigerTimerSeconds}
-          </h3>
-          {!tigerTimerActive
-            ? <button onClick={() => setTigerTimerActive(true)}
-                style={{ padding:'0.9rem 2.5rem', borderRadius:'var(--t-r-pill)', border:'none', background:'var(--sunset-orange)', color:'white', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', textTransform:'uppercase', letterSpacing:'0.08em', boxShadow:'0 4px 12px rgba(0,0,0,0.3)' }}>
-                Start Observing
-              </button>
-            : <p style={{ fontSize:'0.9rem', opacity:0.85, fontWeight:600 }}>
-                {isPdhpe ? 'Observe now… what can sport learn from this animal?'
-                  : isMaths ? 'Observe now… find the hidden maths.'
-                  : isEnglish ? 'Look closely… what details will you put in your writing?'
-                  : classStage <= 3 ? 'Look, listen and sniff… what can you notice?'
-                  : 'Observe now… look for adaptations and behaviours.'}
-              </p>
-          }
+          <CountdownRing
+            seconds={tigerTimerSeconds} total={30} active={tigerTimerActive} done={tigerTimerDone}
+            onStart={() => setTigerTimerActive(true)} accent="white" startLabel="Start" doneLabel="Time's up" />
         </div>
       )}
 
