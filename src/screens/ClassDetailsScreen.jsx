@@ -337,17 +337,10 @@ const CD_CSS = `
 .ba-scale    { display: grid; grid-template-columns: var(--ba-grid); gap: 0.9rem; margin-top: 0.35rem; }
 .ba-scale-in { grid-column: 2; display: flex; justify-content: space-between;
                font-size: 0.58rem; color: var(--cd-faint); font-weight: 700; }
-.ba-foot   { display: grid; grid-template-columns: var(--ba-grid); gap: 0.9rem; margin-top: 0.75rem; }
-/* ⚠️ Column 2 is the bar track, so the chip centres on the GRAPH rather than on the
-   panel - the label and value columns either side are not part of the plot. */
-.ba-delta  { grid-column: 2; justify-self: center; background: var(--cd-chip); color: var(--cd-chip-ink);
-             font-size: 0.74rem; font-weight: 800; border-radius: 40px; padding: 0.24rem 0.75rem; }
-.ba-delta.is-down { background: #FEF2F2; color: var(--cd-bad-ink); }
 @media (max-width: 620px) {
-  .ba-b, .ba-scale, .ba-foot { grid-template-columns: 1fr 54px; gap: 0.2rem 0.9rem; padding-bottom: 0.3rem; }
+  .ba-b, .ba-scale { grid-template-columns: 1fr 54px; gap: 0.2rem 0.9rem; padding-bottom: 0.3rem; }
   .ba-b-track { grid-column: 1 / -1; order: 3; }
   .ba-scale-in { grid-column: 1 / -1; }
-  .ba-delta { grid-column: 1 / -1; justify-self: center; }
 }
 }
 `;
@@ -1172,11 +1165,6 @@ export default function ClassDetailsScreen() {
                         </div>
                         <div className="ba-scale">
                           <div className="ba-scale-in"><span>0%</span><span>50%</span><span>100%</span></div>
-                        </div>
-                        <div className="ba-foot">
-                          <span className={'ba-delta' + (atZoo < before ? ' is-down' : '')}>
-                            {atZoo >= before ? '+' : ''}{atZoo - before}% growth
-                          </span>
                         </div>
                       </div>
                     )}
