@@ -1175,7 +1175,7 @@ export default function ClassDetailsScreen() {
                         </div>
                         <div className="ba-foot">
                           <span className={'ba-delta' + (atZoo < before ? ' is-down' : '')}>
-                            {atZoo >= before ? '+' : ''}{atZoo - before} growth
+                            {atZoo >= before ? '+' : ''}{atZoo - before}% growth
                           </span>
                         </div>
                       </div>
