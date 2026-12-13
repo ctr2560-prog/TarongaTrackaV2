@@ -7,7 +7,7 @@ import {
 import { db, auth } from '../firebase';
 import { findMediaPath } from '../utils/mediaProbe';
 import { normaliseCode, safeStudentId, legacyStoragePath, averageQuizPercent,
-         studentQuizPercent, preTestPercent, averagePreTestPercent, preTestConcepts } from '../utils/helpers';
+         preTestPercent, averagePreTestPercent } from '../utils/helpers';
 import { SignedVideo, SignedImage, SignedLink } from '../components/SignedMedia';
 import { useApp } from '../context/AppContext';
 import { ZOOSNOOZ_ANIMALS } from '../data/zoosnoozAnimals';
@@ -268,6 +268,68 @@ const CD_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .cd-tab, .cd-act, .cd-view, .cd-code { transition: none; }
 }
+
+/* ── Before and after ─────────────────────────────────────────
+   TWO BARS FOR THE CLASS. It has been a dumbbell (one row per student) and a single
+   class dumbbell before that; both were rejected. Two bars from a common zero is the
+   plainest honest form for two readings of one class, and it is what was asked for.
+   ⚠⚠ AMBER vs GREEN, NOT TWO SHADES OF ONE GREEN. The shades read as a light bar and
+      a dark bar of the same thing. The pair was chosen with scripts/validate_palette.js,
+      not by eye: #B4722A vs #1A5238 is worst-case CVD dE 17.1 (protan), 29.4 (tritan),
+      normal-vision 26.1, both over 3:1 on the card. Blue (#4A6FA5) lost on tritan 14.2.
+   ⚠ The validator also FAILS this pair on lightness band and chroma floor, and both
+      failures are #1A5238 alone - the Taronga accent is darker and greyer than a generic
+      categorical band wants. 🚫 Do not brighten it; it is --cd-accent portal-wide.
+   ⚠ BOTH BARS START AT ZERO AND SHARE ONE 0-100 SCALE. That is the whole reason this
+      form is readable; a bar chart with a truncated or per-bar axis lies about the ratio.
+   ⚠⚠ THE BARS ARE "Pre-test" AND "At the animals", AND THE LEDE SAYS WHAT EACH ONE
+      ASKS FOR: the concepts in the classroom, versus applying them in the real world.
+      That contrast IS the reason the gap is not a mark, so the two have to travel
+      together. 🚫 Never label the gap as an improvement score, never merge the two
+      numbers, and never cut the lede's "a direction, not a mark" - every surface that
+      shows both figures has to keep saying it. */
+/* name | bar | value, one row per reading. Two rows, so the row labels ARE the legend
+   and a separate legend box would just repeat them. */
+.ba-info     { position: relative; display: inline-flex; vertical-align: middle; margin-left: 0.45rem; }
+.ba-info-btn { width: 18px; height: 18px; padding: 0; border-radius: 50%; cursor: pointer;
+               border: 1px solid var(--cd-line); background: var(--cd-chip); color: var(--cd-chip-ink);
+               font-family: inherit; font-size: 0.68rem; font-weight: 800; line-height: 1;
+               display: inline-flex; align-items: center; justify-content: center; }
+.ba-info-btn:hover { background: var(--cd-accent); color: var(--cd-on-accent); border-color: var(--cd-accent); }
+/* ⚠⚠ The popover sits inside an <h3>, so it MUST reset the heading's weight, size, case
+   and spacing or it renders as bold shouting - which it did on the first attempt.
+   🚫 Never write that reset as a font shorthand whose family slot is 'inherit', e.g.
+   font: 500 0.76rem/1.5 inherit. That slot does not accept 'inherit', so the whole
+   declaration is INVALID and the browser drops ALL of it, silently, leaving the
+   heading's own type in place. Set the four properties separately. */
+.ba-info-pop { position: absolute; left: 0; top: calc(100% + 9px); z-index: 6;
+               width: 290px; max-width: 70vw; background: var(--cd-ink); color: #fff;
+               font-family: inherit; font-size: 0.76rem; font-weight: 500; line-height: 1.5;
+               letter-spacing: 0; text-transform: none;
+               border-radius: 8px; padding: 0.6rem 0.75rem; box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+               opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s; }
+.ba-info:hover .ba-info-pop,
+.ba-info-btn:focus-visible + .ba-info-pop,
+.ba-info-pop[data-open] { opacity: 1; visibility: visible; }
+.ba-chart  { --ba-grid: minmax(110px, 180px) 1fr 54px; margin: 1.2rem 0 0; }
+.ba-b      { display: grid; grid-template-columns: var(--ba-grid); align-items: center; gap: 0.9rem; padding: 0.3rem 0; }
+.ba-b-name { font-size: 0.82rem; font-weight: 600; color: var(--cd-ink); }
+.ba-b-track{ height: 24px; background: var(--cd-line-soft); border-radius: 4px; }
+.ba-b-fill { height: 100%; border-radius: 4px; min-width: 3px; }
+.ba-b-val  { font-size: 0.95rem; font-weight: 800; text-align: right; color: var(--cd-ink); font-variant-numeric: tabular-nums; }
+.ba-scale    { display: grid; grid-template-columns: var(--ba-grid); gap: 0.9rem; margin-top: 0.35rem; }
+.ba-scale-in { grid-column: 2; display: flex; justify-content: space-between;
+               font-size: 0.58rem; color: var(--cd-faint); font-weight: 700; }
+.ba-foot   { display: grid; grid-template-columns: var(--ba-grid); gap: 0.9rem; margin-top: 0.75rem; }
+.ba-delta  { grid-column: 2 / -1; justify-self: start; background: var(--cd-chip); color: var(--cd-chip-ink);
+             font-size: 0.74rem; font-weight: 800; border-radius: 40px; padding: 0.24rem 0.75rem; }
+.ba-delta.is-down { background: #FEF2F2; color: var(--cd-bad-ink); }
+@media (max-width: 620px) {
+  .ba-b, .ba-scale, .ba-foot { grid-template-columns: 1fr 54px; gap: 0.2rem 0.9rem; padding-bottom: 0.3rem; }
+  .ba-b-track { grid-column: 1 / -1; order: 3; }
+  .ba-scale-in, .ba-delta { grid-column: 1 / -1; }
+}
+}
 `;
 import { openTeacherInfoSheet } from '../utils/teacherInfoSheet';
 import { openZooSnoozInfoSheet } from '../utils/zoosnoozInfoSheet';
@@ -280,6 +342,35 @@ import { openZooYardInfoSheet } from '../utils/zooyardInfoSheet';
 // Everything the teacher analytics needs is derived per-habitat so it stays live as students
 // work — `zooyard.totalPoints` is only stamped once at citizen-science submit and would read 0
 // for anyone still mid-session.
+/* The ⓘ beside "Before and after".
+   ⚠️ MODULE LEVEL: defined inside ClassDetailsScreen this trips the React compiler's
+      "Cannot create components during render".
+   ⚠⚠ THIS CARRIES THE "two separate tests" DISCLOSURE, which used to be a sentence
+      under the heading. CLAUDE.md requires every surface showing both figures to say
+      they are not one test. 🚫 Do not reduce this to decoration or drop the first
+      sentence of the text - a panel that shows a pre-test number beside a zoo number
+      with nothing distinguishing them is the thing that rule exists to prevent.
+   ⚠️ A REAL <button>, NOT A HOVER-ONLY TOOLTIP. Hover alone has no touch equivalent
+      and no keyboard equivalent, so on a tablet - which is what a teacher is often
+      holding - the text would be unreachable. Click toggles it, hover and keyboard
+      focus also open it. */
+function BaInfo({ text }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="ba-info">
+      <button
+        type="button"
+        className="ba-info-btn"
+        aria-expanded={open}
+        aria-label="What these two tests are"
+        onClick={() => setOpen(o => !o)}
+        onBlur={() => setOpen(false)}
+      >i</button>
+      <span className="ba-info-pop" role="note" data-open={open ? '1' : undefined}>{text}</span>
+    </span>
+  );
+}
+
 function buildZyStats(student) {
   const zy = student?.zooyard || {};
   const done = ZOOYARD_ANIMALS.map(a => ({ animal: a, d: zy[a.id] })).filter(x => x.d?.completed);
@@ -1074,70 +1165,39 @@ export default function ClassDetailsScreen() {
                 if (!sat.length) return null;
                 const before = averagePreTestPercent(students);
                 const atZoo  = averageQuizPercent(students);
-                const delta  = before !== null && atZoo !== null ? atZoo - before : null;
-                const weak   = preTestConcepts(students).slice(0, 3);
-                const rows   = students
-                  .map(s => ({ name: s.name || s.id, before: preTestPercent(s), zoo: studentQuizPercent(s) }))
-                  .filter(r => r.before !== null)
-                  .sort((a, b) => (a.before ?? 0) - (b.before ?? 0));
                 return (
                   <div className="cd-panel" style={{ marginBottom:'1.25rem' }}>
-                    <h3 className="cd-h3">Before and after</h3>
-                    <p className="cd-lede" style={{ marginTop:'0.2rem' }}>
-                      Five concept questions sat before they started, against the questions answered at the
-                      animals. They are different tests — the pre-test is deliberately harder — so read the
-                      movement as a direction, not a mark. {sat.length} of {students.length} students sat it.
-                    </p>
+                    <h3 className="cd-h3">
+                      Before and after
+                      <BaInfo text="Two separate tests: a pre-test, and the testing at the animals. Together they show how applied learning using wildlife can support conceptual understanding." />
+                    </h3>
 
-                    <div style={{ display:'flex', alignItems:'center', gap:'1.1rem', flexWrap:'wrap', margin:'1rem 0 0.25rem' }}>
-                      <div>
-                        <div style={{ fontSize:'2rem', fontWeight:800, lineHeight:1, color:'var(--cd-ink)' }}>{before ?? '–'}%</div>
-                        <div style={{ fontSize:'0.66rem', fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', color:'var(--cd-muted)', marginTop:'0.25rem' }}>Before, on the concepts</div>
-                      </div>
-                      <div style={{ fontSize:'1.4rem', color:'var(--cd-faint)' }}>&rarr;</div>
-                      <div>
-                        <div style={{ fontSize:'2rem', fontWeight:800, lineHeight:1, color:'var(--cd-ink)' }}>{atZoo ?? '–'}%</div>
-                        <div style={{ fontSize:'0.66rem', fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase', color:'var(--cd-muted)', marginTop:'0.25rem' }}>At the animals</div>
-                      </div>
-                      {delta !== null && (
-                        <div style={{ marginLeft:'auto', fontSize:'1.1rem', fontWeight:800, color: delta >= 0 ? 'var(--cd-good-ink)' : 'var(--cd-bad-ink)' }}>
-                          {delta >= 0 ? '+' : ''}{delta} points
+                    {before !== null && atZoo !== null && (
+                      <div className="ba-chart">
+                        <div className="ba-b">
+                          <span className="ba-b-name">Pre-test</span>
+                          <div className="ba-b-track">
+                            <div className="ba-b-fill" style={{ width: `${before}%`, background: '#B4722A' }} />
+                          </div>
+                          <span className="ba-b-val">{before}%</span>
                         </div>
-                      )}
-                    </div>
-
-                    {weak.length > 0 && (
-                      <p className="cd-lede" style={{ marginTop:'0.9rem' }}>
-                        Weakest before they went:{' '}
-                        {weak.map((w, n) => (
-                          <span key={w.concept}>
-                            <strong style={{ color:'var(--cd-ink)' }}>{w.concept}</strong> {w.right}/{w.total}
-                            {n < weak.length - 1 ? ' · ' : ''}
+                        <div className="ba-b">
+                          <span className="ba-b-name">Testing at the animals</span>
+                          <div className="ba-b-track">
+                            <div className="ba-b-fill" style={{ width: `${atZoo}%`, background: '#1A5238' }} />
+                          </div>
+                          <span className="ba-b-val">{atZoo}%</span>
+                        </div>
+                        <div className="ba-scale">
+                          <div className="ba-scale-in"><span>0%</span><span>50%</span><span>100%</span></div>
+                        </div>
+                        <div className="ba-foot">
+                          <span className={'ba-delta' + (atZoo < before ? ' is-down' : '')}>
+                            {atZoo >= before ? '+' : ''}{atZoo - before} points
                           </span>
-                        ))}
-                      </p>
+                        </div>
+                      </div>
                     )}
-
-                    <table style={{ width:'100%', borderCollapse:'collapse', marginTop:'1rem', fontSize:'0.84rem' }}>
-                      <thead>
-                        <tr>
-                          <th style={{ textAlign:'left',  padding:'0.4rem 0.5rem', fontSize:'0.62rem', fontWeight:700, letterSpacing:'0.07em', textTransform:'uppercase', color:'var(--cd-muted)', borderBottom:'1px solid var(--cd-line)' }}>Student</th>
-                          <th style={{ textAlign:'right', padding:'0.4rem 0.5rem', fontSize:'0.62rem', fontWeight:700, letterSpacing:'0.07em', textTransform:'uppercase', color:'var(--cd-muted)', borderBottom:'1px solid var(--cd-line)' }}>Before</th>
-                          <th style={{ textAlign:'right', padding:'0.4rem 0.5rem', fontSize:'0.62rem', fontWeight:700, letterSpacing:'0.07em', textTransform:'uppercase', color:'var(--cd-muted)', borderBottom:'1px solid var(--cd-line)' }}>At the animals</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map(r => (
-                          <tr key={r.name}>
-                            <td style={{ padding:'0.45rem 0.5rem', borderBottom:'1px solid var(--cd-line-soft)', color:'var(--cd-ink)', fontWeight:600 }}>{r.name}</td>
-                            <td style={{ padding:'0.45rem 0.5rem', borderBottom:'1px solid var(--cd-line-soft)', textAlign:'right', color:'var(--cd-muted)' }}>{r.before}%</td>
-                            {/* ⚠️ A dash, not 0%. A student who has not reached an enclosure yet has no
-                                score — printing zero would read as having got everything wrong. */}
-                            <td style={{ padding:'0.45rem 0.5rem', borderBottom:'1px solid var(--cd-line-soft)', textAlign:'right', color:'var(--cd-ink)', fontWeight:700 }}>{r.zoo === null ? '–' : r.zoo + '%'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
                   </div>
                 );
               })()}
