@@ -1155,10 +1155,26 @@ sections below.
    feasible — clips are `zoosnooz/{code}/{sid}/{animalId}.{ext}` and the film is always
    `.../documentary.{ext}` — but get the filter wrong and you destroy the keepsakes.
    ⚠️ **Never restore a retention claim to a letter before the job exists and has been tested.**
-3. **The Wildest Dreams voice clips are macOS "Karen"** and are live on the public domain.
-   Apple's system voices are licensed for use on a Mac, not for redistribution inside a product.
-   Replacing is a file drop into `public/voice/` with the same names — no code change.
-   `scripts/generate-wd-voice.sh` lists all 22 keys and their exact lines.
+3. ✅ **DONE 2026-12-13 — the Wildest Dreams voice is a real human now.** All 39 keys of the
+   `wd` pack were recorded by Cameron and converted with `PACK=wd bash scripts/finish-wd-voice.sh`.
+   That closes the licensing problem: the clips were macOS **"Karen"**, and Apple's system voices
+   are licensed for use on a Mac, not for redistribution inside a product. They were live on the
+   public domain until this.
+   ⚠️ **The pack is 39 keys, not the 22 this note used to claim.** The list is derived from the
+   app's own data by `scripts/voice-keys.mjs`, never from a list kept in the script — a second
+   copy drifts the first time a line changes.
+   ⚠⚠ **A FIXED LIMITER VALUE CANNOT HOLD THE PEAKS, AND THE FAULT IS INVISIBLE.** `loudnorm`'s
+   `TP=-1.5` is only an estimate in a single pass, and AAC at 48kbps then reconstructs peaks
+   ABOVE what it was encoded from. On the first real run 4 of 39 clips **decoded above full
+   scale** — wd-welcome +2.8 dBFS, wd-making +2.0, wd-nofilm +1.3, wd-offline +1.1 — which is
+   audible distortion on a phone speaker. Nothing looks wrong: the files are not flat-topped,
+   `astats` reports a flat factor of 0, and only measuring the DECODED peak shows it. Tightening
+   the limiter to -3 dBFS fixed three of them and left `word-happy` at +0.97, because a short,
+   quietly read take gets boosted hardest. The script now **encodes, measures the decoded peak,
+   and re-encodes 2 dB tighter** until it clears, up to four passes.
+   🚫 Do not replace that loop with a single magic number; the next quiet one-word take breaks it.
+   ⚠️ The clips were verified by measurement only — every one has real audio, sane duration and
+   a decoded peak under -0.7 dBFS — but **nobody has listened to them end to end in the app.**
 
 4. ✅ **The ZooSnooz backgrounded-tab fix is PROVEN (2026-11-03)** — a screen lock mid-stitch
    now pauses and resumes correctly, verified on a handset. ⚠️ Getting there needed the `play()`
