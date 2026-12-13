@@ -248,7 +248,7 @@ const CD_CSS = `
 /* Sidebar, matched to the dashboard so moving between them is not a change of product. */
 .cd-side.lms-sidebar { background: var(--cd-side); border-right: 0; padding: 1.5rem 0.9rem 1.25rem; }
 .cd-root.is-night .cd-side.lms-sidebar { border-right: 1px solid rgba(46,125,85,0.2); }
-.cd-side .lms-sidebar-logo { border-bottom: 1px solid var(--cd-side-line); padding: 0 1rem 1.1rem; margin-bottom: 1.1rem; }
+.cd-side .lms-sidebar-logo { border-bottom: 1px solid var(--cd-side-line); padding: 0 1rem 1rem; margin-bottom: 0.9rem; }
 .cd-side .lms-nav-icon { display: none; }
 .cd-side .lms-nav-item {
   border-radius: 12px; padding: 0.62rem 0.85rem; font-size: 0.92rem; font-weight: 600; line-height: 1.3;
@@ -256,10 +256,27 @@ const CD_CSS = `
 }
 .cd-side .lms-nav-item:hover { background: var(--cd-side-hover); color: var(--cd-side-strong); }
 .cd-side .lms-nav-group-label { padding: 0 0.85rem; font-size: 0.78rem; color: var(--cd-side-label); text-transform: none; letter-spacing: 0; font-weight: 500; }
-.cd-info { padding: 0 0.85rem; display: flex; flex-direction: column; gap: 0.5rem; }
-.cd-info-row { display: flex; flex-direction: column; gap: 0.1rem; }
-.cd-info-key { font-size: 0.76rem; color: var(--cd-side-key); }
-.cd-info-val { font-size: 0.88rem; color: var(--cd-side-val); font-weight: 600; }
+/* ⚠⚠ THE SIDEBAR WAS FOUR LABELLED SECTIONS FOR TEN ITEMS. "Navigation", "Class Info",
+   "Settings" and "Actions" each cost a heading, and the class name and school were
+   repeated from the topbar and the page header directly underneath them. Nothing was
+   removed in the clean-up; the labels went to two, the duplicates went, and the
+   remaining groups are separated by a rule. 🚫 Do not re-add a label per group. */
+/* ⚠⚠ flex-shrink: 0 IS LOAD-BEARING. The sidebar is a flex column, and once its content
+   is taller than the viewport a 1px flex item with no shrink guard is squashed to a
+   measured height of ZERO - present in the DOM, styled correctly, drawing nothing.
+   All four rules were invisible exactly this way on the first attempt. */
+.cd-side-sep { height: 1px; flex-shrink: 0; background: var(--cd-side-line); margin: 0.9rem 0.85rem; }
+.cd-gps   { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0 0.85rem; }
+.cd-gps-l { font-size: 0.86rem; font-weight: 600; color: var(--cd-side-val); }
+.cd-gps-note { padding: 0.4rem 0.85rem 0; margin: 0 0 0.6rem; font-size: 0.73rem; line-height: 1.5; color: var(--cd-side-key); }
+.cd-sw    { width: 38px; height: 21px; padding: 0; flex-shrink: 0; position: relative; cursor: pointer;
+            border-radius: 11px; border: 1px solid var(--cd-side-btn-line); background: var(--cd-side-btn);
+            transition: background 0.15s, border-color 0.15s; }
+.cd-sw[data-on] { background: #1F9D5B; border-color: #1F9D5B; }
+.cd-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+                border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.cd-sw[data-on]::after { transform: translateX(17px); }
+.cd-sw:focus-visible { outline: 2px solid #E0A526; outline-offset: 2px; }
 
 @media (max-width: 900px) {
   .cd-head { flex-direction: column; }
@@ -920,12 +937,9 @@ export default function ClassDetailsScreen() {
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8H3m0 0 4-4M3 8l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
               All classes
             </button>
-            <p style={{ fontSize:'0.63rem', fontWeight:700, letterSpacing:'0.1em', textTransform:'uppercase', color:'rgba(255,255,255,0.4)', marginBottom:'0.2rem' }}>Class Details</p>
-            <p style={{ fontSize:'0.9rem', fontWeight:700, color:'white', lineHeight:1.25 }}>{cls.className}</p>
-            {cls.schoolName && <p style={{ fontSize:'0.72rem', color:'rgba(255,255,255,0.5)', marginTop:'0.1rem' }}>{cls.schoolName}</p>}
           </div>
 
-          <p className="lms-nav-group-label">Navigation</p>
+          <p className="lms-nav-group-label">Resources</p>
           <nav className="lms-nav">
             <button className="lms-nav-item" onClick={() => window.open('/whos-who-in-the-zoo.pdf', '_blank')}>
               <span className="lms-nav-icon"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.5"/><path d="M3 14c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></span> Who's Who in the Zoo
@@ -969,89 +983,12 @@ export default function ClassDetailsScreen() {
             )}
           </nav>
 
-          {/* ⚠️ The code, stage and programme are in the page header now, as a join-code
-              button and a meta line. Repeating them here was four labels competing with the
-              navigation for a teacher's attention and saying nothing new. */}
-          <p className="lms-nav-group-label" style={{ marginTop:'1rem' }}>Class Info</p>
-          <div className="cd-info">
-            {cls.location && (
-              <div className="cd-info-row">
-                <span className="cd-info-key">Location</span>
-                <span className="cd-info-val">
-                  {{ 'taronga-sydney':'Taronga Sydney', 'zoosnooz-sydney':'ZooSnooz · Sydney', 'evolve-sydney':'Evolve · Sydney', 'wildest-dreams-sydney':'Wildest Dreams · Sydney', 'dubbo':'Taronga Dubbo', 'school':'Your school' }[cls.location] || cls.location}
-                </span>
-              </div>
-            )}
-            {cls.subject && (
-              <div className="cd-info-row">
-                <span className="cd-info-key">Subject</span>
-                <span className="cd-info-val" style={{ textTransform:'capitalize' }}>{cls.subject}</span>
-              </div>
-            )}
-            {!loading && (
-              <div style={{ display:'flex', alignItems:'center', gap:'0.45rem', marginTop:'0.25rem' }}>
-                <div style={{ width:'7px', height:'7px', borderRadius:'50%', background:'#34d399' }} />
-                <span style={{ color:'rgba(255,255,255,0.6)', fontSize:'0.78rem' }}>Updating live</span>
-              </div>
-            )}
-          </div>
-
-          {!isZY && <p className="lms-nav-group-label" style={{ marginTop:'1.25rem' }}>Settings</p>}
-          {!isZY && <div style={{ padding:'0 0.75rem 0.5rem' }}>
-            <div style={{
-              borderRadius:'var(--t-r-md)',
-              border: cls.gpsEnabled ? '1.5px solid rgba(34,197,94,0.3)' : '1.5px solid #F59E0B',
-              background: cls.gpsEnabled ? 'rgba(34,197,94,0.07)' : 'rgba(245,158,11,0.1)',
-              padding:'0.75rem',
-            }}>
-              {/* Header row */}
-              <div style={{ display:'flex', alignItems:'center', gap:'0.4rem', marginBottom:'0.5rem' }}>
-                <span style={{ fontSize:'0.75rem', fontWeight:800, color: cls.gpsEnabled ? '#16A34A' : '#B45309', textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                  {cls.gpsEnabled ? 'GPS On' : 'GPS Off'}
-                </span>
-              </div>
-
-              {/* Description */}
-              <p style={{ margin:'0 0 0.35rem', fontSize:'0.78rem', fontWeight:700, color:'rgba(255,255,255,0.85)', lineHeight:1.45 }}>
-                {cls.gpsEnabled
-                  ? 'Students must be near an exhibit to discover it.'
-                  : 'Students can discover animals without being nearby.'}
-              </p>
-              <p style={{ margin:'0 0 0.65rem', fontSize:'0.72rem', color:'rgba(255,255,255,0.5)', lineHeight:1.5 }}>
-                {cls.gpsEnabled
-                  ? 'For GPS-enabled devices, e.g. Taronga hire phones.'
-                  : 'Use this for NSW Department devices — GPS is blocked.'}
-              </p>
-
-              {/* Toggle button */}
-              <button
-                onClick={async () => {
-                  const next = !cls.gpsEnabled;
-                  setCls(c => ({ ...c, gpsEnabled: next }));
-                  try {
-                    await Promise.all([
-                      updateDoc(doc(db, 'classes', selectedClass), { gpsEnabled: next }),
-                      updateDoc(doc(db, 'teachers', teacherEmail, 'classes', selectedClass), { gpsEnabled: next }),
-                    ]);
-                  } catch {
-                    setCls(c => ({ ...c, gpsEnabled: !next }));
-                  }
-                }}
-                style={{
-                  width:'100%', padding:'0.6rem',
-                  borderRadius:'10px', border:'1px solid rgba(255,255,255,0.25)',
-                  cursor:'pointer', fontWeight:700, fontSize:'0.82rem',
-                  background:'transparent', color:'#fff', transition:'background 0.15s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-              >
-                {cls.gpsEnabled ? 'Turn GPS off' : 'Turn GPS on'}
-              </button>
-            </div>
-          </div>}
-
-          <p className="lms-nav-group-label" style={{ marginTop:'1rem' }}>Actions</p>
+          {/* ⚠️ The code, stage, programme, location, subject and the "Updating live" dot
+              were all here once. Every one of them is on the page itself - the header's meta
+              line and join-code button - so the column was repeating the screen back at the
+              teacher. 🚫 Do not restore a facts block here. */}
+          <div className="cd-side-sep" />
+          <p className="lms-nav-group-label">Actions</p>
           <nav className="lms-nav">
             {/* Above Export CSV: the same data, formatted to read rather than to import. */}
             <button className="lms-nav-item" onClick={() => openHighlightsPackage(cls, students)} disabled={loading || students.length === 0}
@@ -1067,6 +1004,48 @@ export default function ClassDetailsScreen() {
                   ? <button className="lms-nav-item" onClick={handleMarkAllComplete} disabled={submittingAll}><span className="lms-nav-icon">&#10003;</span> {submittingAll ? 'Marking…' : 'Mark All Complete'}</button>
                   : <button className="lms-nav-item" onClick={handleSubmitAll} disabled={submittingAll} style={{ color:'#34d399' }}><span className="lms-nav-icon">&#8679;</span> {submittingAll ? 'Submitting…' : 'Submit Class'}</button>
             )}
+          </nav>
+          {/* ⚠️ Archive and Reset sat in the same flat list as Export CSV. They are the two
+              that change the class rather than read it, so they are below a rule. */}
+          <div className="cd-side-sep" />
+          {/* ⚠⚠ A ROW AND A LINE, NOT A PANEL. This was a tinted, bordered card carrying an
+              uppercase status chip, a bold sentence, a muted sentence and a full-width button -
+              about 150px of the loudest thing in a 220px column, for one boolean. Every word of
+              the explanation is still here; it is one muted paragraph instead of two weighted
+              ones, and the control is a switch that shows its own state.
+              ⚠️ role="switch" + aria-checked, because a styled <button> that looks like a toggle
+              announces nothing to a screen reader without them. */}
+          {!isZY && <>
+            <div className="cd-gps">
+              <span className="cd-gps-l">GPS</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!cls.gpsEnabled}
+                aria-label={cls.gpsEnabled ? 'GPS on. Turn GPS off' : 'GPS off. Turn GPS on'}
+                className="cd-sw"
+                data-on={cls.gpsEnabled ? '1' : undefined}
+                onClick={async () => {
+                  const next = !cls.gpsEnabled;
+                  setCls(c => ({ ...c, gpsEnabled: next }));
+                  try {
+                    await Promise.all([
+                      updateDoc(doc(db, 'classes', selectedClass), { gpsEnabled: next }),
+                      updateDoc(doc(db, 'teachers', teacherEmail, 'classes', selectedClass), { gpsEnabled: next }),
+                    ]);
+                  } catch {
+                    setCls(c => ({ ...c, gpsEnabled: !next }));
+                  }
+                }}
+              />
+            </div>
+            <p className="cd-gps-note">
+              {cls.gpsEnabled
+                ? 'Students must be near an exhibit to discover it. For GPS-enabled devices, e.g. Taronga hire phones.'
+                : 'Students can discover animals without being nearby. Use this for NSW Department devices, where GPS is blocked.'}
+            </p>
+          </>}
+          <nav className="lms-nav">
             <button className="lms-nav-item" onClick={archiveClass} style={{ color:'rgba(255,255,255,0.5)' }}><span className="lms-nav-icon">&#9900;</span> Archive Class</button>
             <button className="lms-nav-item" onClick={resetClass} style={{ color:'#FCA5A5' }}><span className="lms-nav-icon">&#9888;</span> Reset Data</button>
           </nav>
