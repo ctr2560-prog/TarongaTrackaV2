@@ -17,6 +17,27 @@ import { speak } from '../speech';
 // Which recording goes with which message. ⚠️ Keyed on the exact string: change a message and
 // it falls back to the synthesiser rather than playing the wrong line. scripts/check-voice.mjs
 // will not catch that, so change both together.
+// ⚠️⚠️ A SAFETY CEILING, NOT A TIME LIMIT, AND THE DIFFERENCE IS THE WHOLE POINT.
+//    This mode has no timers anywhere by design and the comment below still stands: a student
+//    takes as long as they need and a support person can stop it for them. What this catches
+//    is the runaway case - a tablet put down, pocketed or handed back with the recording still
+//    going - which ends as an enormous upload over zoo wifi that very likely fails, and the
+//    failure lands on the student as "that did not record".
+// ✅ Five minutes is far beyond any real piece to camera (they run 10-60 seconds) and is
+//    reached only by accident. At the 1.2 Mbps set below that caps a clip at about 45MB.
+// ✅ IT KEEPS THE CLIP. Hitting the ceiling stops the recording and goes to the normal
+//    review screen, exactly as pressing Stop does. 🚫 It must NEVER discard a recording -
+//    for these students a clip can be the only language attached to their work.
+// 🚫 No visible countdown. A number ticking down is pressure, and pressure is the one thing
+//    this mode is built to remove. The quiet line only appears in the last 30 seconds, and
+//    only if a student is somehow still going then.
+const WD_MAX_RECORD_SECONDS = 300;
+// ⚠️ How long a still is held. Long enough to read in the film, short enough that a student
+//    who chose a photo because video is too much is not made to sit through one.
+const WD_PHOTO_SECONDS = 4;
+const WD_PHOTO_FPS     = 12;
+const WD_WARN_AT_SECONDS    = 30;
+
 const ERR_CLIP = {
   'The camera is not available. You can skip this one.': 'wd-err-nocam',
   'The camera is not ready. Give it a moment, then try again.': 'wd-err-notready',
@@ -30,6 +51,8 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   const [clip,  setClip]    = useState(null);      // { blob, url, fileExt, contentType }
   const [error, setError]   = useState('');
   const [front, setFront]   = useState(true);      // selfie by default — most students film themselves
+  const [recSecs, setRecSecs] = useState(0);       // counts UP; only ever shown near the ceiling
+  const rafRef = useRef(0);
 
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
@@ -77,7 +100,9 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   }, [phase, front, startCamera]);
 
   // Release the camera on unmount, or the light stays on after the student leaves.
-  useEffect(() => () => { stopCamera(); recRef.current?.stop?.(); }, [stopCamera]);
+  // ⚠️ cancelAnimationFrame too: a photo leaves a paint loop running, and on unmount it would
+  //    keep drawing into a canvas feeding a recorder nobody is listening to.
+  useEffect(() => () => { cancelAnimationFrame(rafRef.current); stopCamera(); recRef.current?.stop?.(); }, [stopCamera]);
 
   // ⚠️ Errors were the ONE thing read-aloud never covered — the exact moment a student who
   // cannot read most needs telling what happened. Respects the read-aloud toggle like every
@@ -86,6 +111,29 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   //    student most needs a calm human voice rather than a robot. The clip is looked up from
   //    the message, so a message with no recording still gets read by the synthesiser.
   useEffect(() => { if (error) speak(error, { clip: ERR_CLIP[error] || null }); }, [error]);
+
+  // ⚠️ A timestamp clock, not a tick counter. setInterval is throttled hard in a backgrounded
+  //    tab, so counting ticks would undercount in exactly the runaway case this exists for -
+  //    a pocketed tablet. Reading the wall clock cannot drift.
+  // ⚠️ The counter is reset in begin(), NOT here. Resetting it in this effect is a setState
+  //    run synchronously during the effect, which cascades a second render every time the
+  //    phase changes; the React compiler flags it and it is avoidable.
+  // ⚠️ recRef.current.stop() directly rather than through the `finish` closure, so the effect
+  //    does not have to depend on a function that is new on every render.
+  useEffect(() => {
+    if (phase !== 'recording') return;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - t0) / 1000);
+      setRecSecs(elapsed);
+      if (elapsed >= WD_MAX_RECORD_SECONDS) {
+        clearInterval(id);
+        // ⚠️ Stop, which lands on the review screen holding the clip. Never discard.
+        recRef.current?.stop();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase]);
 
   const begin = () => {
     // A stream whose tracks have ended records nothing and fails silently at the far end, so
@@ -119,7 +167,94 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
     if (!handle) { setError('Recording is not supported on this device.'); return; }
     setError('');
     recRef.current = handle;
+    setRecSecs(0);
     setPhase('recording');
+  };
+
+  // ⚠️⚠️ A PHOTO IS RECORDED AS AN ORDINARY CLIP, AND THAT IS THE WHOLE DESIGN.
+  //    The obvious build is to store a JPEG and teach everything downstream about a second
+  //    kind of media. That means a branch in the UPLOAD, in the data model, in the teacher's
+  //    clip modal, and - the expensive one - a second playback path inside film.js, which is
+  //    the most failure-prone code in this repo: five separate silent failures are on record
+  //    in that pipeline and it cannot be verified in a driven tab (see Video & media §7).
+  // ✅ Instead the still is painted into a canvas and RECORDED for a few seconds, through the
+  //    same startChapterRecording the camera uses. What comes out is a normal clip with a
+  //    normal container, so the upload, the film, the teacher table and the keepsake all stay
+  //    exactly as they are. Nothing downstream knows a photo happened.
+  // ⚠️ A SILENT AUDIO TRACK IS NOT OPTIONAL. The stitcher calls decodeAudioData on every clip
+  //    and records an issue when it fails; a video with no audio track at all would make every
+  //    photo report "no sound" in a film that is working perfectly, which is exactly the kind
+  //    of false alarm this project has spent days chasing.
+  // ⚠️ The canvas is repainted every frame. A canvas drawn once gives captureStream a single
+  //    frame and the recorder can end up with a blank or near-empty clip.
+  // ⚠️ NOT mirrored, even for a selfie. The preview is flipped by CSS so it reads like a
+  //    mirror, but the recorded stream never is - matching the video clips rather than the
+  //    preview is what keeps a photo and a clip looking like the same film.
+  const takePhoto = () => {
+    const v = videoRef.current;
+    const live = streamRef.current?.getTracks().some(t => t.readyState === 'live');
+    if (!v || !live || !v.videoWidth) {
+      setError('The camera is not ready. Give it a moment, then try again.');
+      return;
+    }
+    let canvas;
+    try {
+      canvas = document.createElement('canvas');
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+    } catch (e) {
+      console.warn('[wildestDreams] photo capture failed:', e?.message || e);
+      setError('That did not record. Try again, or skip this one.');
+      return;
+    }
+
+    const stillStream = canvas.captureStream(WD_PHOTO_FPS);
+    // silence, so the clip has a real audio track for the stitcher to decode
+    let silenceCtx = null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        silenceCtx = new Ctx();
+        const dest = silenceCtx.createMediaStreamDestination();
+        const osc = silenceCtx.createOscillator();
+        const gain = silenceCtx.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain); gain.connect(dest); osc.start();
+        dest.stream.getAudioTracks().forEach(t => stillStream.addTrack(t));
+      }
+    } catch { /* no audio track; the stitcher will note it and the picture still works */ }
+
+    const cleanup = () => {
+      cancelAnimationFrame(rafRef.current);
+      stillStream.getTracks().forEach(t => t.stop());
+      try { silenceCtx?.close(); } catch { /* already closed */ }
+    };
+
+    const handle = startChapterRecording(stillStream, {
+      videoBitsPerSecond: 1_200_000,
+      onComplete: (result) => { cleanup(); setClip(result); setPhase('review'); stopCamera(); },
+      onError: (e) => {
+        cleanup();
+        console.warn('[wildestDreams] photo clip failed:', e?.message || e);
+        setError('That did not record. Try again, or skip this one.');
+        setPhase('ready');
+      },
+    });
+    if (!handle) { cleanup(); setError('Recording is not supported on this device.'); return; }
+
+    setError('');
+    recRef.current = handle;
+    setRecSecs(0);
+    setPhase('recording');
+
+    const started = Date.now();
+    const paint = () => {
+      try { canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height); } catch { /* frame not ready */ }
+      if (Date.now() - started >= WD_PHOTO_SECONDS * 1000) { handle.stop(); return; }
+      rafRef.current = requestAnimationFrame(paint);
+    };
+    rafRef.current = requestAnimationFrame(paint);
   };
 
   const finish = () => recRef.current?.stop();
@@ -167,6 +302,14 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
         <p className="wd-lead" style={{ color:'#B3261E', marginBottom:'0.75rem' }} role="alert">{error}</p>
       )}
 
+      {/* ⚠️ Appears only in the last 30 seconds of a five-minute ceiling, so in practice
+          a student never sees it. 🚫 Do not turn this into a running countdown. */}
+      {phase === 'recording' && recSecs >= WD_MAX_RECORD_SECONDS - WD_WARN_AT_SECONDS && (
+        <p className="wd-lead" style={{ marginBottom:'0.75rem' }} role="status">
+          That is a long one. It will stop and save on its own in a moment.
+        </p>
+      )}
+
       {phase === 'recording' ? (
         <button className="wd-btn" onClick={finish} style={{ background:'#B3261E' }}>
           ■ Stop
@@ -175,6 +318,14 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
         <>
           <button className="wd-btn" onClick={begin} style={{ marginBottom:'0.75rem' }}>
             ● Start recording
+          </button>
+          {/* ⚠️⚠️ A PHOTO IS AN EQUAL CHOICE, NOT A FALLBACK, so it sits directly under Start
+              recording at the same weight — the same reasoning that moved the soundboard here.
+              Some students will not tolerate a camera recording them but will happily take a
+              picture, and until now the only alternative offered to them was Skip, which
+              leaves them with nothing in the film at all. */}
+          <button className="wd-btn" onClick={takePhoto} style={{ marginBottom:'0.75rem' }}>
+            ◉ Take a photo instead
           </button>
           {/* Immediately after Record and at the same weight — this is where the soundboard
               goes, because for a student who does not speak it is the equivalent action. */}
