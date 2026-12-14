@@ -57,6 +57,9 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
   const recRef    = useRef(null);
+  // The grabbed still for a photo clip. A ref, not state: the paint loop reads it every frame
+  // and a re-render in the middle of a recording must not swap it.
+  const frozenRef = useRef(null);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach(t => t.stop());
@@ -185,8 +188,12 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   //    and records an issue when it fails; a video with no audio track at all would make every
   //    photo report "no sound" in a film that is working perfectly, which is exactly the kind
   //    of false alarm this project has spent days chasing.
-  // ⚠️ The canvas is repainted every frame. A canvas drawn once gives captureStream a single
-  //    frame and the recorder can end up with a blank or near-empty clip.
+  // ⚠⚠ THE CANVAS IS REPAINTED FROM A FROZEN COPY, NEVER FROM THE LIVE ELEMENT. It has to be
+  //    repainted at all because a canvas drawn once gives captureStream a single frame and the
+  //    recorder ends up with a blank or near-empty clip. The first version got that right and
+  //    then repainted from the live <video>, which is simply recording the camera for four
+  //    seconds - the button produced an ordinary video and the photo was not a photo.
+  //    🚫 Never pass the <video> element to drawImage inside the paint loop.
   // ⚠️ NOT mirrored, even for a selfie. The preview is flipped by CSS so it reads like a
   //    mirror, but the recorded stream never is - matching the video clips rather than the
   //    preview is what keeps a photo and a clip looking like the same film.
@@ -197,12 +204,20 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
       setError('The camera is not ready. Give it a moment, then try again.');
       return;
     }
-    let canvas;
+    let canvas, ctx;
     try {
+      // the single grabbed frame, kept on its own canvas so nothing can overwrite it
+      const frozen = document.createElement('canvas');
+      frozen.width = v.videoWidth;
+      frozen.height = v.videoHeight;
+      frozen.getContext('2d').drawImage(v, 0, 0, frozen.width, frozen.height);
+      frozenRef.current = frozen;
+
       canvas = document.createElement('canvas');
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
-      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      ctx = canvas.getContext('2d');
+      ctx.drawImage(frozen, 0, 0);
     } catch (e) {
       console.warn('[wildestDreams] photo capture failed:', e?.message || e);
       setError('That did not record. Try again, or skip this one.');
@@ -229,6 +244,7 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
       cancelAnimationFrame(rafRef.current);
       stillStream.getTracks().forEach(t => t.stop());
       try { silenceCtx?.close(); } catch { /* already closed */ }
+      frozenRef.current = null;
     };
 
     const handle = startChapterRecording(stillStream, {
@@ -250,7 +266,8 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
 
     const started = Date.now();
     const paint = () => {
-      try { canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height); } catch { /* frame not ready */ }
+      // the SAME frame again, so captureStream keeps producing frames while the picture holds
+      try { ctx.drawImage(frozenRef.current, 0, 0); } catch { /* canvas gone */ }
       if (Date.now() - started >= WD_PHOTO_SECONDS * 1000) { handle.stop(); return; }
       rafRef.current = requestAnimationFrame(paint);
     };
