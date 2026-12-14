@@ -8,7 +8,7 @@ import { db, storage } from '../../firebase';
 import { normaliseCode, safeStudentId } from '../../utils/helpers';
 import { buildWildestDreamsFilm } from './film';
 import { WD_STOPS, WD_FOCUS, WD_COPY, WD_FILM_TITLE } from './content';
-import { speak, armSpeech, playAnimalSound, stopAnimalSound } from './speech';
+import { armSpeech, playAnimalSound, stopAnimalSound } from './speech';
 import Shell from './components/Shell';
 import BigChoice from './components/BigChoice';
 import Soundboard from './components/Soundboard';
@@ -297,7 +297,15 @@ export default function WildestDreamsScreen() {
           const done = !!clips[s.id];
           return (
             <button key={s.id} className={`wd-stop ${done ? 'wd-stop-done' : ''}`}
-              onClick={() => { speak(s.name, { clip: s.voice }); setStop(s); setPhase('watch'); }}>
+              // ⚠⚠ NO TAP ECHO HERE. This used to speak(s.name) as well, so a student heard
+              //    "Kangaroo." and then, half a second later, "Watch the Kangaroo. Take your
+              //    time." - the same name twice in the same voice. It was masked while the
+              //    screen narration was still falling back to the synthesiser, because the two
+              //    repetitions sounded like different things. The screen that opens names the
+              //    animal in a full sentence, which is the better confirmation of the tap.
+              //    ⚠️ Removing this does NOT mute the narration: armSpeech() sets gestureSeen
+              //    on the first pointerdown anywhere in the mode, not on this speak() call.
+              onClick={() => { setStop(s); setPhase('watch'); }}>
               <img src={s.image} alt="" />
               <span>
                 <span className="wd-stop-name" style={{ display:'block' }}>{s.name}</span>
