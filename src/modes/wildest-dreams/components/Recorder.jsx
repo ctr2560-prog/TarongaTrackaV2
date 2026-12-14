@@ -32,10 +32,6 @@ import { speak } from '../speech';
 //    this mode is built to remove. The quiet line only appears in the last 30 seconds, and
 //    only if a student is somehow still going then.
 const WD_MAX_RECORD_SECONDS = 300;
-// ⚠️ How long a still is held. Long enough to read in the film, short enough that a student
-//    who chose a photo because video is too much is not made to sit through one.
-const WD_PHOTO_SECONDS = 4;
-const WD_PHOTO_FPS     = 12;
 const WD_WARN_AT_SECONDS    = 30;
 
 const ERR_CLIP = {
@@ -52,14 +48,10 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   const [error, setError]   = useState('');
   const [front, setFront]   = useState(true);      // selfie by default — most students film themselves
   const [recSecs, setRecSecs] = useState(0);       // counts UP; only ever shown near the ceiling
-  const rafRef = useRef(0);
 
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
   const recRef    = useRef(null);
-  // The grabbed still for a photo clip. A ref, not state: the paint loop reads it every frame
-  // and a re-render in the middle of a recording must not swap it.
-  const frozenRef = useRef(null);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach(t => t.stop());
@@ -103,9 +95,7 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
   }, [phase, front, startCamera]);
 
   // Release the camera on unmount, or the light stays on after the student leaves.
-  // ⚠️ cancelAnimationFrame too: a photo leaves a paint loop running, and on unmount it would
-  //    keep drawing into a canvas feeding a recorder nobody is listening to.
-  useEffect(() => () => { cancelAnimationFrame(rafRef.current); stopCamera(); recRef.current?.stop?.(); }, [stopCamera]);
+  useEffect(() => () => { stopCamera(); recRef.current?.stop?.(); }, [stopCamera]);
 
   // ⚠️ Errors were the ONE thing read-aloud never covered — the exact moment a student who
   // cannot read most needs telling what happened. Respects the read-aloud toggle like every
@@ -174,106 +164,6 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
     setPhase('recording');
   };
 
-  // ⚠️⚠️ A PHOTO IS RECORDED AS AN ORDINARY CLIP, AND THAT IS THE WHOLE DESIGN.
-  //    The obvious build is to store a JPEG and teach everything downstream about a second
-  //    kind of media. That means a branch in the UPLOAD, in the data model, in the teacher's
-  //    clip modal, and - the expensive one - a second playback path inside film.js, which is
-  //    the most failure-prone code in this repo: five separate silent failures are on record
-  //    in that pipeline and it cannot be verified in a driven tab (see Video & media §7).
-  // ✅ Instead the still is painted into a canvas and RECORDED for a few seconds, through the
-  //    same startChapterRecording the camera uses. What comes out is a normal clip with a
-  //    normal container, so the upload, the film, the teacher table and the keepsake all stay
-  //    exactly as they are. Nothing downstream knows a photo happened.
-  // ⚠️ A SILENT AUDIO TRACK IS NOT OPTIONAL. The stitcher calls decodeAudioData on every clip
-  //    and records an issue when it fails; a video with no audio track at all would make every
-  //    photo report "no sound" in a film that is working perfectly, which is exactly the kind
-  //    of false alarm this project has spent days chasing.
-  // ⚠⚠ THE CANVAS IS REPAINTED FROM A FROZEN COPY, NEVER FROM THE LIVE ELEMENT. It has to be
-  //    repainted at all because a canvas drawn once gives captureStream a single frame and the
-  //    recorder ends up with a blank or near-empty clip. The first version got that right and
-  //    then repainted from the live <video>, which is simply recording the camera for four
-  //    seconds - the button produced an ordinary video and the photo was not a photo.
-  //    🚫 Never pass the <video> element to drawImage inside the paint loop.
-  // ⚠️ NOT mirrored, even for a selfie. The preview is flipped by CSS so it reads like a
-  //    mirror, but the recorded stream never is - matching the video clips rather than the
-  //    preview is what keeps a photo and a clip looking like the same film.
-  const takePhoto = () => {
-    const v = videoRef.current;
-    const live = streamRef.current?.getTracks().some(t => t.readyState === 'live');
-    if (!v || !live || !v.videoWidth) {
-      setError('The camera is not ready. Give it a moment, then try again.');
-      return;
-    }
-    let canvas, ctx;
-    try {
-      // the single grabbed frame, kept on its own canvas so nothing can overwrite it
-      const frozen = document.createElement('canvas');
-      frozen.width = v.videoWidth;
-      frozen.height = v.videoHeight;
-      frozen.getContext('2d').drawImage(v, 0, 0, frozen.width, frozen.height);
-      frozenRef.current = frozen;
-
-      canvas = document.createElement('canvas');
-      canvas.width = v.videoWidth;
-      canvas.height = v.videoHeight;
-      ctx = canvas.getContext('2d');
-      ctx.drawImage(frozen, 0, 0);
-    } catch (e) {
-      console.warn('[wildestDreams] photo capture failed:', e?.message || e);
-      setError('That did not record. Try again, or skip this one.');
-      return;
-    }
-
-    const stillStream = canvas.captureStream(WD_PHOTO_FPS);
-    // silence, so the clip has a real audio track for the stitcher to decode
-    let silenceCtx = null;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) {
-        silenceCtx = new Ctx();
-        const dest = silenceCtx.createMediaStreamDestination();
-        const osc = silenceCtx.createOscillator();
-        const gain = silenceCtx.createGain();
-        gain.gain.value = 0;
-        osc.connect(gain); gain.connect(dest); osc.start();
-        dest.stream.getAudioTracks().forEach(t => stillStream.addTrack(t));
-      }
-    } catch { /* no audio track; the stitcher will note it and the picture still works */ }
-
-    const cleanup = () => {
-      cancelAnimationFrame(rafRef.current);
-      stillStream.getTracks().forEach(t => t.stop());
-      try { silenceCtx?.close(); } catch { /* already closed */ }
-      frozenRef.current = null;
-    };
-
-    const handle = startChapterRecording(stillStream, {
-      videoBitsPerSecond: 1_200_000,
-      onComplete: (result) => { cleanup(); setClip(result); setPhase('review'); stopCamera(); },
-      onError: (e) => {
-        cleanup();
-        console.warn('[wildestDreams] photo clip failed:', e?.message || e);
-        setError('That did not record. Try again, or skip this one.');
-        setPhase('ready');
-      },
-    });
-    if (!handle) { cleanup(); setError('Recording is not supported on this device.'); return; }
-
-    setError('');
-    recRef.current = handle;
-    setRecSecs(0);
-    setPhase('recording');
-
-    const started = Date.now();
-    const paint = () => {
-      // the SAME frame again, so captureStream keeps producing frames while the picture holds
-      try { ctx.drawImage(frozenRef.current, 0, 0); } catch { /* canvas gone */ }
-      if (Date.now() - started >= WD_PHOTO_SECONDS * 1000) { handle.stop(); return; }
-      rafRef.current = requestAnimationFrame(paint);
-    };
-    rafRef.current = requestAnimationFrame(paint);
-  };
-
   const finish = () => recRef.current?.stop();
 
   const again = () => {
@@ -335,14 +225,6 @@ export default function Recorder({ onKeep, onSkip, skipLabel, extraAction = null
         <>
           <button className="wd-btn" onClick={begin} style={{ marginBottom:'0.75rem' }}>
             ● Start recording
-          </button>
-          {/* ⚠️⚠️ A PHOTO IS AN EQUAL CHOICE, NOT A FALLBACK, so it sits directly under Start
-              recording at the same weight — the same reasoning that moved the soundboard here.
-              Some students will not tolerate a camera recording them but will happily take a
-              picture, and until now the only alternative offered to them was Skip, which
-              leaves them with nothing in the film at all. */}
-          <button className="wd-btn" onClick={takePhoto} style={{ marginBottom:'0.75rem' }}>
-            ◉ Take a photo instead
           </button>
           {/* Immediately after Record and at the same weight — this is where the soundboard
               goes, because for a student who does not speak it is the equivalent action. */}
