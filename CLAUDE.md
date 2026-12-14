@@ -1173,8 +1173,21 @@ sections below.
    quietly read take gets boosted hardest. The script now **encodes, measures the decoded peak,
    and re-encodes 2 dB tighter** until it clears, up to four passes.
    🚫 Do not replace that loop with a single magic number; the next quiet one-word take breaks it.
-   ⚠️ The clips were verified by measurement only — every one has real audio, sane duration and
-   a decoded peak under -0.7 dBFS — but **nobody has listened to them end to end in the app.**
+   ⚠⚠ **THE TRIM NEEDS DIFFERENT RULES AT THE HEAD AND THE TAIL, AND ONE RULE FOR BOTH EATS
+   WORDS.** `silenceremove` stops trimming at the first sample over its threshold, and the click
+   of a keyboard or mouse starting the take is far over it — so `animal-kangaroo` shipped as
+   1.77s of which the first **1.08s** was a click at 0.05s followed by room tone, played to the
+   student before the word. `start_duration` fixes that by requiring non-silence to *last* before
+   it counts as speech, stepping over the click. But the same 0.10s applied to the TAIL cut the
+   ends off sentences: `wd-offline` came out at 2.95s for a twelve-word line (4.07 words/sec
+   against a corpus norm of ~3.5) and needed a gentler 0.03s tail to come back to 3.90s.
+   🚫 Never collapse HEAD and TAIL into one variable. Across the pack this removed **5.0s** of
+   dead air; the first, too-aggressive attempt removed 9.6s and 4.6s of that was speech.
+   ⚠️ **The 11kHz ceiling is in the SOURCE.** The browser's MediaRecorder band-limits the take,
+   confirmed on a spectrogram of the raw `.webm`, so no re-encode recovers anything above it.
+   Raising 48k → 96k removes codec grain below that ceiling; it does not add bandwidth.
+   ⚠️ The clips were verified by measurement only — real audio, sane duration, sane words/sec,
+   decoded peak under -0.5 dBFS — but **nobody has listened to them end to end in the app.**
 
 4. ✅ **The ZooSnooz backgrounded-tab fix is PROVEN (2026-11-03)** — a screen lock mid-stitch
    now pauses and resumes correctly, verified on a handset. ⚠️ Getting there needed the `play()`

@@ -7,8 +7,8 @@ import { mintStudentMedia } from '../../utils/useSignedMedia';
 import { db, storage } from '../../firebase';
 import { normaliseCode, safeStudentId } from '../../utils/helpers';
 import { buildWildestDreamsFilm } from './film';
-import { WD_STOPS, WD_FOCUS, WD_COPY, WD_FILM_TITLE } from './content';
-import { armSpeech, playAnimalSound, stopAnimalSound } from './speech';
+import { WD_STOPS, WD_FOCUS, WD_COPY, WD_FILM_TITLE, WD_VOICE_SCRIPT } from './content';
+import { armSpeech, playAnimalSound, stopAnimalSound, prefetchVoice } from './speech';
 import Shell from './components/Shell';
 import BigChoice from './components/BigChoice';
 import Soundboard from './components/Soundboard';
@@ -61,6 +61,9 @@ export default function WildestDreamsScreen() {
   // first utterance (a screen narrating itself on mount, before any gesture) and then stays
   // refusing — see the long note in speech.js.
   useEffect(armSpeech, []);
+  // Pull the whole voice pack into the HTTP cache once, so no clip's first play is a network
+  // round trip landing in the middle of a sentence. See prefetchVoice.
+  useEffect(() => { prefetchVoice(WD_VOICE_SCRIPT.map(l => l[0])); }, []);
 
   // Resume: a support unit may close the app between animals, and losing a morning's filming
   // would be unrecoverable. Clips live in Storage, so only the URLs need restoring.

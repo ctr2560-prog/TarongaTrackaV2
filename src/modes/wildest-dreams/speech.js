@@ -97,6 +97,22 @@ export function armSpeech() {
   };
 }
 
+// Warms the browser's HTTP cache for a pack of clips. Called once when the mode mounts.
+// ⚠️ On a zoo 4G connection the FIRST play of each clip is a network round trip, and it lands
+//    MID-SENTENCE - between "Watch the" and the animal's name - which is heard as a stutter.
+//    Fetching them up front costs about 700KB of files the mode is going to need anyway.
+// 🚫 DO NOT "improve" this by preloading into Audio elements and playing those instead. iOS
+//    only unlocks the element a user gesture actually played, and playVoiceClip deliberately
+//    reuses ONE element and swaps src for exactly that reason. A per-clip element sounds
+//    gapless on a laptop and is silent on an iPad.
+export function prefetchVoice(keys) {
+  if (!Array.isArray(keys)) return;
+  for (const k of keys) {
+    try { fetch(`/voice/${k}.m4a`, { cache: 'force-cache' }).catch(() => {}); }
+    catch { /* offline, or blocked - playback still works, just without the warm cache */ }
+  }
+}
+
 // Never waits longer than a moment: a device with no voices at all must not leave a student
 // sitting in silence waiting for an event that will never arrive.
 function whenReady(s, run) {
