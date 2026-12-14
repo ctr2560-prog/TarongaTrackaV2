@@ -1,4 +1,3 @@
-import { speak } from '../speech';
 import WdSymbol from './Symbol';
 
 // BigChoice — one large icon-and-label target, used for the focus prompts.
@@ -9,13 +8,20 @@ import WdSymbol from './Symbol';
 // honest element. `toggle` opts a caller in to real toggle semantics (the soundboard does that
 // itself, with a visible tick as well as the state, so the selection is never colour-only).
 //
-// Tapping speaks the label, so exploring the choices does not require reading them.
-export default function BigChoice({ icon, symbol, label, selected, onClick, toggle = false, voice = null }) {
+// ⚠⚠ TAPPING DOES NOT SPEAK THE LABEL, AND MUST NOT. It used to, on the reasoning that
+// exploring the choices should not require reading them - but these NAVIGATE, so there is no
+// exploring: the tap commits and the next screen opens. That screen is titled "Your turn" with
+// the chosen label as its lead and narrates both, so the student heard "What I like." / "Your
+// turn. What I like." - the choice twice in the same voice.
+// ⚠️ The soundboard is a DIFFERENT component (Soundboard.jsx) and it keeps its echo, because
+// there the tap exists precisely to say the word aloud for the student. 🚫 Do not "restore
+// consistency" by giving this one its voice back.
+export default function BigChoice({ icon, symbol, label, selected, onClick, toggle = false }) {
   return (
     <button
       className="wd-choice"
       {...(toggle ? { 'aria-pressed': !!selected } : {})}
-      onClick={() => { speak(label, { clip: voice }); onClick?.(); }}
+      onClick={() => onClick?.()}
     >
       {/* Decorative — the label already says it, so announcing both is noise. */}
       <WdSymbol name={symbol} fallback={icon} />

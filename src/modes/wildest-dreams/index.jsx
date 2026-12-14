@@ -373,7 +373,7 @@ export default function WildestDreamsScreen() {
           {WD_FOCUS.map(f => (
             // No `selected`: tapping navigates straight to filming, so a selected state would
             // never be seen. See the note in BigChoice.
-            <BigChoice key={f.id} icon={f.icon} symbol={f.symbol} label={f.label} voice={f.voice}
+            <BigChoice key={f.id} icon={f.icon} symbol={f.symbol} label={f.label}
               onClick={() => { setFocus(f); setPhase('film'); }} />
           ))}
         </div>
