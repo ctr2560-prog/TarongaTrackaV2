@@ -257,7 +257,14 @@ function ttsSpeak(s, text) {
 //   • A TAP is a direct request and always wins. It stops whatever is sounding and plays now.
 //   • NARRATION is incidental. If something is already sounding it WAITS, then speaks when the
 //     channel is free — or is dropped if a newer tap has replaced it in the meantime.
-let queuedAuto = null;
+// ⚠⚠ THE QUEUE CARRIES THE CLIP, NOT JUST THE TEXT. It held a bare string, and flush()
+//    replayed it with no `clip`, so ANY narration that had to wait for the channel came back
+//    through the synthesiser. The watch screen hit this every single time: tapping "Kangaroo"
+//    plays animal-kangaroo, which makes the channel busy, so "Watch the Kangaroo. Take your
+//    time." queued and returned in a robot voice while all three of its clips sat on disk,
+//    recorded and fine. It reads as a recording problem and is not one.
+//    🚫 Never store only the text here.
+let queuedAuto = null;                    // { text, clip } | null
 
 function busy() {
   if (clipPlaying) return true;
@@ -269,7 +276,7 @@ function flush() {
   const next = queuedAuto;
   if (!next || busy()) return;
   queuedAuto = null;
-  speak(next, { auto: true, queued: true });
+  speak(next.text, { auto: true, queued: true, clip: next.clip });
 }
 
 // A tap has just said "What I like"; the screen it opened is titled "Your turn. What I like".
@@ -309,7 +316,7 @@ export function speak(text, { force = false, auto = false, clip = null, queued =
       text = dropRepeat(text);
       if (!text) return;                  // nothing left that was not just said
     }
-    if (busy()) { queuedAuto = text; return; }   // wait for the channel rather than talk over it
+    if (busy()) { queuedAuto = { text, clip }; return; }   // wait for the channel, keeping the recording
   } else {
     queuedAuto = null;                    // a tap replaces any narration that was still waiting
     stopVoiceClip();
