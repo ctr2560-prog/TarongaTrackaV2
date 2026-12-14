@@ -195,6 +195,25 @@
   margin-bottom: 0.85rem;
   min-height: 96px;
 }
+/* The big animal photo on the Watch screen.
+   ⚠⚠ EVERY ANIMAL IS THE SAME SIZE ON SCREEN, WHATEVER SHAPE THE FILE IS. The source photos
+   run from 0.67 (kangaroo, portrait) to 2.06 (gorilla, panoramic), so with width:100% and a
+   free height the kangaroo rendered about THREE TIMES taller than the gorilla and pushed the
+   button off the bottom of a phone. A fixed height with object-fit:cover makes the frame
+   identical for all eight and crops the file instead of reflowing the screen.
+   🚫 Do not express this as aspect-ratio plus max-height on this element. That pairing does
+   not hold the shape and has already cost this repo four separate bugs — see CLAUDE.md. */
+.wd-photo {
+  display: block;
+  width: 100%;
+  height: 34vh;
+  min-height: 170px;
+  max-height: 300px;
+  object-fit: cover;
+  border-radius: 20px;
+  margin-bottom: 1rem;
+}
+
 .wd-stop img {
   width: 84px; height: 84px;
   object-fit: cover;

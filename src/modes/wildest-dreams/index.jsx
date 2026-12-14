@@ -344,8 +344,7 @@ export default function WildestDreamsScreen() {
       <Shell title={`${WD_COPY.watchTitle} ${stop.name}`} lead={WD_COPY.watchLead}
              clip={['wd-watch', stop.voice, 'wd-watch-lead']}
              onBack={() => setPhase('stops')} backLabel="Animals" progress={progress}>
-        <img src={stop.image} alt={stop.name}
-             style={{ width:'100%', borderRadius:20, marginBottom:'1rem', display:'block' }} />
+        <img className="wd-photo" src={stop.image} alt={stop.name} />
 
         {/* Real recorded audio, and only shown where a file actually exists. A button that plays
             nothing teaches a student the button is broken. */}
