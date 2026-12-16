@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { MODE_EXEMPT_SCREENS } from '../constants/screens';
 import { auth } from '../firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -58,8 +59,14 @@ export function AppProvider({ children }) {
 
   // ── Navigation ────────────────────────────────────────────────────────────
   const [currentScreen, setCurrentScreen] = useState(() => {
-    if (_hasSavedSession) return _savedSession === 'zoosnooz' ? 'zoosnooz' : 'map';
     const fromUrl = pathToScreen(window.location.pathname);
+    // ⚠️ A deliberate deep link to a staff or teacher screen beats a saved student session.
+    //    Without this the session wins before the URL is even looked at. See MODE_EXEMPT_SCREENS.
+    if (MODE_EXEMPT_SCREENS.has(fromUrl)) {
+      if (DEEP_LINK_SCREENS.has(fromUrl)) return fromUrl;
+      if (DEEP_LINK_FALLBACKS[fromUrl]) return DEEP_LINK_FALLBACKS[fromUrl];
+    }
+    if (_hasSavedSession) return _savedSession === 'zoosnooz' ? 'zoosnooz' : 'map';
     if (DEEP_LINK_SCREENS.has(fromUrl)) return fromUrl;
     // A teacher reloading /classDetails lands on their dashboard and picks the class again,
     // rather than being sent all the way back to the public home screen.

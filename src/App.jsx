@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { MODE_EXEMPT_SCREENS } from './constants/screens';
 import { StudentProvider } from './context/StudentContext';
 import WildestDreamsScreen from './modes/wildest-dreams';
 import {
@@ -71,14 +72,18 @@ function Router() {
   // NFC documentary viewer intercepts any screen if ?doc= is in the URL
   if (docViewCode) return <DocumentaryViewer />;
 
+  // A staff or teacher screen the user has deliberately navigated to always wins over a
+  // saved student session. See MODE_EXEMPT_SCREENS.
+  const modeOwnsScreen = !MODE_EXEMPT_SCREENS.has(currentScreen);
+
   // ZooSnooz session has its own sub-router
-  if (sessionType === 'zoosnooz') return <ZooSnoozScreen />;
+  if (modeOwnsScreen && sessionType === 'zoosnooz') return <ZooSnoozScreen />;
 
   // ZooYard (self-attest, no-GPS school program) has its own sub-router
-  if (sessionType === 'zooyard') return <ZooYardScreen />;
-  if (sessionType === 'evolve')  return <EvolveScreen />;
+  if (modeOwnsScreen && sessionType === 'zooyard') return <ZooYardScreen />;
+  if (modeOwnsScreen && sessionType === 'evolve')  return <EvolveScreen />;
   // Wildest Dreams — video-first mode, isolated under src/modes/wildest-dreams/
-  if (sessionType === 'wildest-dreams') return <WildestDreamsScreen />;
+  if (modeOwnsScreen && sessionType === 'wildest-dreams') return <WildestDreamsScreen />;
 
   switch (currentScreen) {
     case 'home':                 return <HomeScreen />;
