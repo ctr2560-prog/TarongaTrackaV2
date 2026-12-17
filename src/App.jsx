@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ErrorBoundary from './components/ErrorBoundary';
 import { AppProvider, useApp } from './context/AppContext';
 import { MODE_EXEMPT_SCREENS } from './constants/screens';
 import { StudentProvider } from './context/StudentContext';
@@ -131,7 +132,11 @@ export default function App() {
     <AppProvider>
       <StudentProvider>
         <SplashDismisser />
-        <Router />
+        {/* ⚠️ Router is wrapped, SplashDismisser is NOT. A crash inside a screen must not take
+            out the thing that hides the splash, and the boundary hides it itself as well. */}
+        <ErrorBoundary>
+          <Router />
+        </ErrorBoundary>
       </StudentProvider>
     </AppProvider>
   );
