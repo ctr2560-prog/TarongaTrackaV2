@@ -38,7 +38,8 @@ export const ANIMAL_MAP_POSITIONS = {
 };
 
 export default function MapScreen() {
-  const { setCurrentScreen, studentName, classCode } = useApp();
+  const { setCurrentScreen, studentName, classCode, setSessionType, clearStudentSession } = useApp();
+  const [showLeave, setShowLeave] = useState(false);
   const {
     animalsToRender, foundAnimals, totalPoints, badges,
     userLocation, locationEnabled, locationError, gpsRequired, checkAnimalProximity, enableLocation, retryLocation,
@@ -150,6 +151,29 @@ export default function MapScreen() {
 
   return (
     <div style={{ minHeight:'100vh', background:'var(--t-canvas)' }}>
+      {/* Leave confirmation. See the Leave button in the header for why this exists. */}
+      {showLeave && (
+        <div style={{ position:'fixed', inset:0, zIndex:2100, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.55)', padding:'1rem' }}>
+          <div className="fade-in" style={{ background:'white', borderRadius:'var(--t-r-xl)', padding:'1.75rem', maxWidth:'420px', width:'100%', boxShadow:'0 24px 64px rgba(0,0,0,0.35)', textAlign:'center' }}>
+            <h3 style={{ fontSize:'1.2rem', fontWeight:800, color:'var(--t-deep)', marginBottom:'0.5rem' }}>Leave this class?</h3>
+            {/* ⚠️ Say plainly that nothing is lost. A student reading "leave" on their own
+                work will assume the worst, and the truthful answer is that it is all saved. */}
+            <p style={{ fontSize:'0.88rem', color:'var(--t-ash)', lineHeight:1.5, marginBottom:'1.4rem' }}>
+              Your badges and answers are saved to class <strong>{classCode}</strong> as <strong>{studentName}</strong>.
+              Join again with the same code and name to carry on.
+            </p>
+            <button onClick={() => { clearStudentSession(); setSessionType('standard'); setCurrentScreen('home'); }}
+              style={{ width:'100%', background:'var(--t-mid)', color:'white', border:'none', padding:'0.8rem', fontSize:'0.95rem', fontWeight:700, borderRadius:'var(--t-r-pill)', cursor:'pointer', marginBottom:'0.6rem' }}>
+              Leave
+            </button>
+            <button onClick={() => setShowLeave(false)}
+              style={{ width:'100%', background:'none', border:'none', color:'var(--t-ash)', fontSize:'0.88rem', fontWeight:600, cursor:'pointer', padding:'0.5rem' }}>
+              ← Stay here
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Conservation screen overlay */}
       {showConservationScreen && (
         <div style={{ position:'fixed', inset:0, zIndex:2000, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.55)', padding:'1rem' }}>
@@ -213,6 +237,23 @@ export default function MapScreen() {
           <button className="student-points-chip" onClick={() => setCurrentScreen('collection')}>
             <div className="pts-value">{totalPoints}</div>
             <div className="pts-label">{foundAnimals.size}/{animalsToRender.length} Badges</div>
+          </button>
+
+          {/* ⚠⚠ THE ONLY WAY OUT OF A TRACKA TREK SESSION, AND IT HAD NONE. ZooSnooz, Evolve,
+              ZooYard and Wildest Dreams all carry a Leave control; this programme's session
+              could only ever be cleared by SubmissionCompleteScreen, i.e. by finishing the
+              excursion. So any device that had once joined a class was stuck on this map:
+              the root URL resumes the session by design, and there was nothing on screen to
+              end it. A teacher who demonstrated the student flow on their own laptop could
+              not get back to the portal, and "clear cache" does not touch localStorage.
+              ⚠️ Deliberately quiet, and behind a confirm, because a student must not lose
+              their session to a stray tap mid-excursion.
+              ✅ Nothing is destroyed: clearStudentSession removes LOCAL keys only. The work is
+              in Firestore under the class code and alias, and re-joining restores it. */}
+          <button onClick={() => setShowLeave(true)}
+            style={{ background:'none', border:'none', color:'rgba(255,255,255,0.55)', fontSize:'0.75rem',
+                     fontWeight:600, cursor:'pointer', marginLeft:'10px', textDecoration:'underline', padding:'6px 4px' }}>
+            Leave
           </button>
         </div>
       </div>
