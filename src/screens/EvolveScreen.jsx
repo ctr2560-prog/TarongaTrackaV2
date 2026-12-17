@@ -343,11 +343,19 @@ function Shell({ children, onHome, scroll = true }) {
            the layout was simply wrong, and it recomputed to the same wrong answer every time. */
         .ev-cam {
           position: absolute; inset: 0;
+          display: flex; align-items: center; justify-content: center;
           border-radius: 16px; overflow: hidden; background: #000;
           box-shadow: 0 14px 40px rgba(0,0,0,0.45);
         }
         /* The parent now has a definite height from the stage, so these percentages resolve. */
-        .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
+        /* ⚠⚠ NOT position:absolute WITH inset:0. A replaced element given left+right+top+bottom
+           AND an explicit width/height is OVER-CONSTRAINED, and WebKit resolved it against the
+           insets rather than the size we set - so the pixel sizing in JS had no effect and the
+           picture kept drawing at its intrinsic size, small and centred. The parent is a flex
+           box now and the video is an ordinary item, so the width and height it is given are
+           the width and height it uses.
+           🚫 Do not put position:absolute back on this element. */
+        .ev-cam video { width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
         /* ⚠⚠ CONTAIN, NOT COVER, AND THIS WAS TRIED BOTH WAYS. Cover fills the frame by
            cropping, and the stream is 9:16 against a frame that is close to square - so it threw
            away the top and bottom and the student was zoomed into their own nose. Contain gives
