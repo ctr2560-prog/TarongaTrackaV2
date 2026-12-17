@@ -348,13 +348,14 @@ function Shell({ children, onHome, scroll = true }) {
         }
         /* The parent now has a definite height from the stage, so these percentages resolve. */
         .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
-        /* ⚠️ COVER ON THE LIVE VIEWFINDER, CONTAIN ON PLAYBACK. The stream is 9:16 and the
-           frame is not, so contain letterboxes the student into a strip while they are trying
-           to see themselves. Cover keeps the picture the full size of the frame at the cost of
-           cropping the sides, which is the right trade for a viewfinder.
-           🚫 Do not apply cover to .is-play: what a student reviews afterwards must be the true
-           shape of the film, bars and all. */
-        .ev-cam-stage:not(.is-play) .ev-cam video { object-fit: cover; }
+        /* ⚠⚠ CONTAIN, NOT COVER, AND THIS WAS TRIED BOTH WAYS. Cover fills the frame by
+           cropping, and the stream is 9:16 against a frame that is close to square - so it threw
+           away the top and bottom and the student was zoomed into their own nose. Contain gives
+           the full height of the frame with black down the sides, inside a rounded black box
+           where it reads as deliberate.
+           ⚠️ Contain only looks wrong while .ev-cam is mis-sized. With the frame filling the
+           stage the picture is FULL HEIGHT; it was the broken layout above, not contain, that
+           made the small rectangle. 🚫 Do not "fix" bars at the sides by switching to cover. */
 
         /* The shutter row, deliberately the camera-app shape ZooSnooz uses. */
         .ev-shutter { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.15rem 0.25rem; margin-bottom: 0.4rem; }
