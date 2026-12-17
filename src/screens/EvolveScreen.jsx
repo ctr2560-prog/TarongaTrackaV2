@@ -341,8 +341,13 @@ function Shell({ children, onHome, scroll = true }) {
            🚫 Never put aspect-ratio on this element. The STAGE owns the size; this just fills it.
            ⚠️ That is also why reflowing the element did not help - the layer was never stale,
            the layout was simply wrong, and it recomputed to the same wrong answer every time. */
+        /* ⚠️ Centred by transform, NOT by inset:0. The frame is given an explicit width and
+           height in JS (see fit), and left+right+width together is the over-constraint that
+           silently discarded the sizing once already. Percentages here are only the fallback
+           for the frame before the stream reports its shape. */
         .ev-cam {
-          position: absolute; inset: 0;
+          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          width: 100%; height: 100%;
           display: flex; align-items: center; justify-content: center;
           border-radius: 16px; overflow: hidden; background: #000;
           box-shadow: 0 14px 40px rgba(0,0,0,0.45);
@@ -975,12 +980,26 @@ export default function EvolveScreen() {
     if (phase !== 'record') return;
     const stage = camStageRef.current, v = videoRef.current;
     if (!stage || !v) return;
+    const cam = stage.querySelector('.ev-cam');
     const fit = () => {
       const r = stage.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const w = Math.round(r.width) + 'px', h = Math.round(r.height) + 'px';
-      if (v.style.width !== w)  v.style.width = w;
-      if (v.style.height !== h) v.style.height = h;
+      // ⚠⚠ THE FRAME TAKES THE STREAM'S SHAPE. Measured on the device: the stage is 335x314
+      //    - near enough square - while the camera gives 720x1280. object-fit: contain was
+      //    working perfectly and that is exactly the problem: a 9:16 picture contained in a
+      //    square frame is a narrow strip using about half the width, which is the "small
+      //    rectangle" reported for a week. Sizing the FRAME from the live stream means the
+      //    picture fills it edge to edge: no bars, no crop, and the height never changes.
+      // 🚫 Do not go back to a hardcoded capture aspect. It was 390/445 while the camera
+      //    actually sends 9:16, so the frame could never match the picture.
+      const ar = (v.videoWidth && v.videoHeight) ? v.videoWidth / v.videoHeight : 0;
+      let w = r.width, h = r.height;
+      if (ar) { w = Math.min(r.width, r.height * ar); h = w / ar; }
+      const W = Math.round(w) + 'px', H = Math.round(h) + 'px';
+      if (cam && cam.style.width  !== W) cam.style.width  = W;
+      if (cam && cam.style.height !== H) cam.style.height = H;
+      if (v.style.width  !== W) v.style.width  = W;
+      if (v.style.height !== H) v.style.height = H;
     };
     fit();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
