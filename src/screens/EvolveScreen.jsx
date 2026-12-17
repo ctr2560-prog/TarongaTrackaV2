@@ -330,21 +330,31 @@ function Shell({ children, onHome, scroll = true }) {
           max-height: calc((min(100vw, 620px) - 2.5rem) / var(--ev-capture-aspect));
           margin: 0 0 0.45rem; }
         .ev-cam-stage.is-play { height: 42vh; margin-bottom: 0.9rem; }
+        /* ⚠⚠ THE FRAME FILLS THE STAGE. IT MUST NOT CARRY aspect-ratio. This had
+           aspect-ratio + max-height + top/bottom all on one element, and the comment above it
+           claimed the pair was safe because the two bounds "agree numerically". On WebKit it is
+           not: the height becomes ambiguous, so a height of 100% on the <video> inside has nothing
+           to resolve against, the video falls back to its INTRINSIC size, and the picture draws
+           as a small rectangle floating in the middle of a correctly-sized frame - black on all
+           four sides. Photographed on an iPhone in selfie mode, 2026-12-17: a 9:16 stream
+           rendered about 36% of the frame's width and 58% of its height.
+           🚫 Never put aspect-ratio on this element. The STAGE owns the size; this just fills it.
+           ⚠️ That is also why reflowing the element did not help - the layer was never stale,
+           the layout was simply wrong, and it recomputed to the same wrong answer every time. */
         .ev-cam {
-          position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
-          width: auto; max-width: 100%;
-          /* ⚠️ The same bound on the other axis, so the two agree numerically and the shape
-             holds whichever one the engine applies first. WebKit is the engine that matters and
-             its clamp-then-recompute behaviour is not something to bet a film on. */
-          max-height: calc((min(100vw, 620px) - 2.5rem) / var(--ev-capture-aspect));
-          aspect-ratio: var(--ev-capture-aspect);
+          position: absolute; inset: 0;
           border-radius: 16px; overflow: hidden; background: #000;
           box-shadow: 0 14px 40px rgba(0,0,0,0.45);
         }
-        /* ⚠️ absolute + inset, NOT width/height 100%. A percentage height does not resolve
-           against a box whose height came from the aspect, so the video sits at its intrinsic
-           size pinned to the top with dead black beneath. */
+        /* The parent now has a definite height from the stage, so these percentages resolve. */
         .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
+        /* ⚠️ COVER ON THE LIVE VIEWFINDER, CONTAIN ON PLAYBACK. The stream is 9:16 and the
+           frame is not, so contain letterboxes the student into a strip while they are trying
+           to see themselves. Cover keeps the picture the full size of the frame at the cost of
+           cropping the sides, which is the right trade for a viewfinder.
+           🚫 Do not apply cover to .is-play: what a student reviews afterwards must be the true
+           shape of the film, bars and all. */
+        .ev-cam-stage:not(.is-play) .ev-cam video { object-fit: cover; }
 
         /* The shutter row, deliberately the camera-app shape ZooSnooz uses. */
         .ev-shutter { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.15rem 0.25rem; margin-bottom: 0.4rem; }
