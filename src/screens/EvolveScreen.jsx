@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useStudent } from '../context/StudentContext';
 import { EVOLVE_CHAPTERS, EVOLVE_STORY_ORDER, EVOLVE_CHAPTER_WORDS as WORDS, EVOLVE_THEME as T, EVOLVE_MIN_WORDS } from '../data/evolveAnimals';
@@ -989,6 +989,38 @@ export default function EvolveScreen() {
     return () => { ro?.disconnect(); clearInterval(id); };
   }, [phase, recording, frontCam]);
 
+  // ⚠️ TEMPORARY DIAGNOSTIC, behind ?camdebug=1. The viewfinder sizing has been wrong on
+  //    WKWebView through five attempts and cannot be reproduced on a desktop or in automation,
+  //    so this prints what the device actually computes. Invisible without the flag, so no
+  //    student can meet it. 🚫 Delete this once the viewfinder is confirmed fixed.
+  const camDebug = useMemo(() => {
+    try { return new URLSearchParams(window.location.search).has('camdebug'); } catch { return false; }
+  }, []);
+  const [camStats, setCamStats] = useState('');
+  useEffect(() => {
+    if (!camDebug || phase !== 'record') return;
+    const tick = () => {
+      const stage = camStageRef.current, v = videoRef.current;
+      if (!stage || !v) { setCamStats('no stage/video ref'); return; }
+      const cam = stage.querySelector('.ev-cam');
+      const r = n => n ? Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height) : '-';
+      const cs = window.getComputedStyle(v);
+      setCamStats([
+        'stage ' + r(stage),
+        'cam ' + r(cam),
+        'video ' + r(v),
+        'intrinsic ' + v.videoWidth + 'x' + v.videoHeight,
+        'css w/h ' + cs.width + '/' + cs.height,
+        'inline ' + (v.style.width || '-') + '/' + (v.style.height || '-'),
+        'pos ' + cs.position + ' fit ' + cs.objectFit,
+        'dpr ' + window.devicePixelRatio,
+      ].join('  ·  '));
+    };
+    tick();
+    const id = setInterval(tick, 300);
+    return () => clearInterval(id);
+  }, [camDebug, phase, recording, frontCam]);
+
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
     camRef.current = null;
@@ -1597,6 +1629,11 @@ export default function EvolveScreen() {
               {/* ⚠️ The stage carries the height; .ev-cam derives its width from the capture
                   aspect. 🚫 Do not collapse these two back into one element — see the comment
                   on .ev-cam above. */}
+              {camDebug && (
+                <pre style={{ position:'fixed', top:0, left:0, right:0, zIndex:9999, margin:0,
+                              background:'rgba(0,0,0,0.85)', color:'#9EF5B5', fontSize:'10px',
+                              lineHeight:1.45, padding:'4px 6px', whiteSpace:'pre-wrap' }}>{camStats}</pre>
+              )}
               <div className="ev-cam-stage" ref={camStageRef}>
                 <div className="ev-cam">
                   {/* ⚠️ iOS: a live camera stream often reports landscape first and flips to
