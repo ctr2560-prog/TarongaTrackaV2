@@ -514,6 +514,41 @@ export default function ZooSnoozScreen() {
     }).catch(() => {});
   };
 
+  // ⚠⚠ THE VIEWFINDER SHRINKS TO A SMALL RECTANGLE WHEN RECORDING STARTS, ON iOS. A live
+  //    camera stream often reports one shape and settles on another once it is actually being
+  //    consumed - the front camera especially. WebKit keeps the layer it sized for the OLD
+  //    shape and draws the new picture as a small rectangle inside it. The recorded clip is
+  //    always correct, because the recorder reads the STREAM and never this element, so it
+  //    looks like a cosmetic glitch and is the student's whole view of what they are filming.
+  // ⚠️ Watch the intrinsic size rather than listening for loadedmetadata/resize: neither
+  //    fires reliably for the change that pressing Record causes. A ResizeObserver is no use
+  //    either - the element's BOX never changes, only the picture drawn inside it.
+  // ✅ Momentary display:none is safe on a LIVE PREVIEW. 🚫 It is the stitcher's offscreen
+  //    <video> that must never be hidden or detached, because that kills decode on iOS.
+  // ⚠️ Evolve carries the same fix. These two previews are separate code and a fix in one
+  //    does NOT reach the other, exactly like the three stitchers.
+  useEffect(() => {
+    if (zzPhase !== 'video') return;
+    const v = zzVideoRef.current;
+    if (!v) return;
+    const reflow = () => {
+      v.style.display = 'none';
+      void v.offsetHeight;
+      v.style.display = '';
+      requestAnimationFrame(() => {
+        if (!v.isConnected) return;
+        v.style.display = 'none'; void v.offsetHeight; v.style.display = '';
+      });
+    };
+    reflow();
+    let last = v.videoWidth + 'x' + v.videoHeight;
+    const id = setInterval(() => {
+      const now = v.videoWidth + 'x' + v.videoHeight;
+      if (now !== last) { last = now; reflow(); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [zzPhase, zzRecording, vidReady]);
+
   // ── Video phase: find an ultra-wide lens, if this device has one ─────────
   // ⚠️ Runs only AFTER the stream is live (`vidReady`). enumerateDevices returns empty labels
   //    until camera permission has been granted, so probing earlier finds nothing and the 0.5x

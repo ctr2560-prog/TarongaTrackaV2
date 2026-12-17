@@ -906,13 +906,44 @@ export default function EvolveScreen() {
   // ── Camera lifecycle ──
   // Forces WebKit to rebuild a live video's layer after the stream changes shape. See the
   // comment on the record-screen <video>.
-  const reflowLiveVideo = useCallback((e) => {
-    const v = e.currentTarget;
+  // Take the element out of layout and put it back, so WebKit rebuilds the layer it sized for
+  // the stream's PREVIOUS shape. Twice: once now, once after a frame, because the second shape
+  // change can land between them.
+  const reflowVideoEl = useCallback((v) => {
+    if (!v) return;
     v.style.display = 'none';
     void v.offsetHeight;
     v.style.display = '';
-    requestAnimationFrame(() => { v.style.display = 'none'; void v.offsetHeight; v.style.display = ''; });
+    requestAnimationFrame(() => {
+      if (!v.isConnected) return;
+      v.style.display = 'none'; void v.offsetHeight; v.style.display = '';
+    });
   }, []);
+  const reflowLiveVideo = useCallback((e) => reflowVideoEl(e.currentTarget), [reflowVideoEl]);
+
+  // ⚠⚠ PRESSING RECORD RESHAPES THE STREAM, AND loadedmetadata/resize DO NOT RELIABLY FIRE
+  //    FOR IT. Starting a MediaRecorder makes the camera renegotiate, and on iOS the front
+  //    camera in particular settles on a different resolution once it is actually being
+  //    consumed. WebKit keeps the layer it sized for the old shape and draws the new picture as
+  //    a small rectangle inside it - reported on a real device in selfie mode, where the
+  //    viewfinder shrank the moment Record was pressed. The recorded film was always correct,
+  //    because the recorder reads the STREAM and never the element.
+  // ⚠️ So watch the intrinsic size rather than trusting events. A ResizeObserver is no use
+  //    here: the element's BOX never changes, the picture drawn inside it does.
+  // ✅ Momentary display:none is safe on a LIVE PREVIEW - it is the existing shipped fix. It is
+  //    the stitcher's offscreen <video> that must never be hidden, because that kills decode.
+  useEffect(() => {
+    if (phase !== 'record') return;
+    const v = videoRef.current;
+    if (!v) return;
+    reflowVideoEl(v);
+    let last = v.videoWidth + 'x' + v.videoHeight;
+    const id = setInterval(() => {
+      const now = v.videoWidth + 'x' + v.videoHeight;
+      if (now !== last) { last = now; reflowVideoEl(v); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [phase, recording, frontCam, reflowVideoEl]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
