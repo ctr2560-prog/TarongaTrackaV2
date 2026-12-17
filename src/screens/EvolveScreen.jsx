@@ -805,7 +805,15 @@ export default function EvolveScreen() {
   const [frontCam, setFrontCam] = useState(true);
   const [uploadPct, setUploadPct] = useState({});
   const [justLit, setJustLit] = useState(null);   // leg to animate after finishing a chapter
-  const [showIntro, setShowIntro] = useState(false);
+  // ⚠⚠ DECIDED FROM localStorage AT MOUNT, NOT AFTER THE FIRESTORE READ. This used to wait
+  //    for readStudent() - which has a retry, so on a poor connection it is seconds - and only
+  //    then decide. The student opened Evolve, started reading the real screen, and the How-to
+  //    dropped on top of them part way through. ✅ The flag is local, so the common case needs
+  //    no network at all and the intro is simply the first thing Evolve shows.
+  // 🚫 Do not move this back behind the resume read.
+  const [showIntro, setShowIntro] = useState(() => {
+    try { return !localStorage.getItem(INTRO_KEY); } catch { return true; }
+  });
   const [resumeFailed, setResumeFailed] = useState(false);
   const pendingClipRef = useRef({});   // { [chapterId]: { blob, fileExt, contentType } } for retries
 
@@ -888,7 +896,14 @@ export default function EvolveScreen() {
           if (e.reflection) drafts[c.id] = e.reflection;
         });
         setDone(d); setClipURLs(urls); setRemoteDrafts(drafts);
-        if (!Object.keys(d).length && !localStorage.getItem(INTRO_KEY)) setShowIntro(true);
+        // ⚠️ The one case the local flag cannot know about: a student resuming on a NEW
+        //    device, where localStorage is empty but Firestore holds real progress. The intro
+        //    has already opened by now, so close it rather than make them read it again, and
+        //    stamp the flag so it does not reappear on the next load.
+        if (Object.keys(d).length) {
+          try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode */ }
+          setShowIntro(false);
+        }
         if (ev.filmURL) { setFilmURL(ev.filmURL); setFilmPhase('sent'); }
 
         // ⚠️ RESUME IS THE ONLY TIME THIS MODE READS STORAGE. Mid-session the stitcher works from
