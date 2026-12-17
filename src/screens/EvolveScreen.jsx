@@ -799,6 +799,7 @@ export default function EvolveScreen() {
   const [saving, setSaving] = useState(false);
 
   const [recording, setRecording] = useState(false);
+  const camStageRef = useRef(null);   // the record screen's stage, measured to size the preview
   const [countdown, setCountdown] = useState(CLIP_SECONDS);
   const [camError, setCamError] = useState('');
   const [frontCam, setFrontCam] = useState(true);
@@ -932,29 +933,38 @@ export default function EvolveScreen() {
   }, []);
   const reflowLiveVideo = useCallback((e) => reflowVideoEl(e.currentTarget), [reflowVideoEl]);
 
-  // ⚠⚠ PRESSING RECORD RESHAPES THE STREAM, AND loadedmetadata/resize DO NOT RELIABLY FIRE
-  //    FOR IT. Starting a MediaRecorder makes the camera renegotiate, and on iOS the front
-  //    camera in particular settles on a different resolution once it is actually being
-  //    consumed. WebKit keeps the layer it sized for the old shape and draws the new picture as
-  //    a small rectangle inside it - reported on a real device in selfie mode, where the
-  //    viewfinder shrank the moment Record was pressed. The recorded film was always correct,
-  //    because the recorder reads the STREAM and never the element.
-  // ⚠️ So watch the intrinsic size rather than trusting events. A ResizeObserver is no use
-  //    here: the element's BOX never changes, the picture drawn inside it does.
-  // ✅ Momentary display:none is safe on a LIVE PREVIEW - it is the existing shipped fix. It is
-  //    the stitcher's offscreen <video> that must never be hidden, because that kills decode.
+  // ⚠⚠⚠ THE LIVE VIDEO IS SIZED IN PIXELS FROM JS, NOT IN CSS. DO NOT "SIMPLIFY" THIS BACK.
+  //    Three CSS attempts failed here, and the last one failed INTERMITTENTLY, which is the
+  //    tell: the student reported the picture flipping between the right size and a small
+  //    rectangle, on pressing Record and on flipping the camera. A percentage height on the
+  //    <video> has to resolve against the frame, the frame's height comes from a vh stage, and
+  //    WebKit sometimes resolves the video before the stage settles. When it loses that race
+  //    the video falls back to its intrinsic size and draws as a small rectangle with black on
+  //    ALL FOUR sides - photographed twice on a real iPhone, at ~31% of the frame's width and
+  //    ~59% of its height both times.
+  // ✅ Explicit pixel width/height cannot lose a race: there is nothing left to resolve. The
+  //    ResizeObserver re-applies on every stage change (orientation, Safari's bars showing and
+  //    hiding), and the interval also catches the stream itself reshaping, which fires no
+  //    layout event at all.
+  // ⚠️ object-fit: contain still does the fitting; this only guarantees the BOX is right.
+  // 🚫 Only the live preview. The playback <video> keeps its CSS sizing.
   useEffect(() => {
     if (phase !== 'record') return;
-    const v = videoRef.current;
-    if (!v) return;
-    reflowVideoEl(v);
-    let last = v.videoWidth + 'x' + v.videoHeight;
-    const id = setInterval(() => {
-      const now = v.videoWidth + 'x' + v.videoHeight;
-      if (now !== last) { last = now; reflowVideoEl(v); }
-    }, 250);
-    return () => clearInterval(id);
-  }, [phase, recording, frontCam, reflowVideoEl]);
+    const stage = camStageRef.current, v = videoRef.current;
+    if (!stage || !v) return;
+    const fit = () => {
+      const r = stage.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const w = Math.round(r.width) + 'px', h = Math.round(r.height) + 'px';
+      if (v.style.width !== w)  v.style.width = w;
+      if (v.style.height !== h) v.style.height = h;
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    ro?.observe(stage);
+    const id = setInterval(fit, 250);
+    return () => { ro?.disconnect(); clearInterval(id); };
+  }, [phase, recording, frontCam]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
@@ -1564,7 +1574,7 @@ export default function EvolveScreen() {
               {/* ⚠️ The stage carries the height; .ev-cam derives its width from the capture
                   aspect. 🚫 Do not collapse these two back into one element — see the comment
                   on .ev-cam above. */}
-              <div className="ev-cam-stage">
+              <div className="ev-cam-stage" ref={camStageRef}>
                 <div className="ev-cam">
                   {/* ⚠️ iOS: a live camera stream often reports landscape first and flips to
                       portrait once frames arrive. WebKit keeps the layer it sized for the old
