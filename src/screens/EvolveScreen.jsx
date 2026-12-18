@@ -929,6 +929,37 @@ export default function EvolveScreen() {
     requestAnimationFrame(() => { v.style.display = 'none'; void v.offsetHeight; v.style.display = ''; });
   }, []);
 
+  // ⚠⚠⚠ NUDGE THE PREVIEW SHORTLY AFTER RECORDING STARTS. DO NOT DO IT AT THE SAME INSTANT.
+  //    Symptom: the viewfinder is correct until Record is pressed, then the picture paints at
+  //    roughly 58% inside a frame that has not moved. Proven on the device with the console,
+  //    before and after pressing Record:
+  //      stage 335x314 · cam 275x314 · video 275x314 · win 375x679   - IDENTICAL both times
+  //      the stream stays 720x1280                                   - IDENTICAL both times
+  //    So neither the layout nor the camera changes. WebKit re-rasterises the video's layer at
+  //    the wrong scale once MediaRecorder attaches as a second consumer of the stream.
+  // ✅ Taking the element out of layout and putting it back repaints that layer at the right
+  //    size. Cameron confirmed by hand: running exactly this in the console AFTER the shrink
+  //    snaps the picture back to full size.
+  // ⚠️ THE TIMING IS THE WHOLE FIX. An earlier attempt reflowed the moment `recording` flipped
+  //    and did nothing, because that runs BEFORE WebKit has broken the layer. These fire after
+  //    it, and several times, because the exact moment is not ours to know.
+  // 🚫 Do not "tidy" this into a single reflow on the state change. That is the version that
+  //    does not work.
+  // ⚠️ ZooSnooz has the same viewfinder shape and has never been tested for this.
+  useEffect(() => {
+    if (phase !== 'record') return;
+    const v = videoRef.current;
+    if (!v) return;
+    const nudge = () => {
+      if (!v.isConnected) return;
+      v.style.display = 'none';
+      void v.offsetHeight;
+      v.style.display = '';
+    };
+    const timers = [80, 300, 700, 1400].map(ms => setTimeout(nudge, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [phase, recording, frontCam]);
+
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
     camRef.current = null;
