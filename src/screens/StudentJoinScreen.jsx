@@ -239,10 +239,26 @@ export default function StudentJoinScreen() {
           </div>
 
           <label style={{ display:'block', fontSize:'0.78rem', fontWeight:700, color:'var(--t-charcoal)', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:'0.4rem' }}>Class Code</label>
+          {/* ⚠⚠ THESE ATTRIBUTES ARE THE FIX FOR "THE CODE DOESN'T GO IN UNTIL I BACKSPACE".
+              The field is controlled and UPPERCASES every keystroke. On iOS the keyboard is
+              simultaneously auto-capitalising and running predictive text, so it inserts a
+              character, React immediately replaces the value with a transformed one, and the
+              keyboard's pending composition is thrown away - the character never appears. A
+              backspace resynchronises them, which is exactly the workaround students found.
+              ✅ autoCapitalize="characters" makes the keyboard produce what the transform wants,
+              so there is nothing to replace; autoCorrect and spellCheck off stop predictive
+              text composing over the top.
+              🚫 Do not remove these because the field "looks fine on a laptop". A desktop
+              keyboard has no composition step and never shows this. */}
           <input
             type="text"
             value={classCode}
             onChange={e => { setClassCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6)); setJoinError(''); }}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="go"
             placeholder="e.g. A7K2Q9"
             style={{ width:'100%', padding:'0.8rem 1rem', borderRadius:'var(--t-r-sm)', border:`2px solid ${codeBorder}`, fontSize:'1.2rem', fontFamily:'monospace', fontWeight:700, marginBottom: lookedUpClass || joinError ? '0.4rem' : '1rem', boxSizing:'border-box', transition:'border-color 0.2s', letterSpacing:'0.25em', textAlign:'center', outline:'none', color:'var(--t-ink)', background:'var(--t-parchment)' }}
             onFocus={e => { if (!joinError && !lookedUpClass) e.target.style.borderColor = 'var(--t-mid)'; }}
