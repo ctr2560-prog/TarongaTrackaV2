@@ -39,35 +39,63 @@ export default function StudentJoinScreen() {
   const [confirmResume,  setConfirmResume]  = useState(null);
   const [selectedAnimal, setSelectedAnimal] = useState('');
 
-  // Live class-code preview as student types
+  // Live class-code preview as student types.
+  // ⚠⚠ A FAILED LOOKUP IS NOT A MISSING CLASS, AND IT USED TO BE TREATED AS ONE. The catch
+  //    silently set lookedUpClass to null with no retry and no message, and the Continue button
+  //    was gated on it - so one failed read left the button grey for that code forever. The
+  //    first read after a cold load is the one that fails: App Check is still minting its token.
+  //    Students found the workaround themselves - delete a character and retype it, which
+  //    re-runs this effect and succeeds on the second go.
+  // 🚫 Never let a thrown lookup fall through to "code not found". It is the same silent
+  //    failure this project has now been bitten by five times in the media pipeline.
   useEffect(() => {
     const code = normaliseCode(classCode);
     if (code.length !== 6) { setLookedUpClass(null); return; }
     let cancelled = false;
-    getDoc(doc(db, 'classes', code))
-      .then(snap => {
-        if (cancelled) return;
-        if (snap.exists()) {
-          const d = snap.data();
-          setLookedUpClass({ className: d.className, yearGroup: d.yearGroup });
-          // Known before the picker renders, which is what lets the picker change behaviour.
-          setIsZooYardClass(d.sessionType === 'zooyard');
-        } else {
+    let attempt = 0;
+    const timers = [];
+    const run = () => {
+      getDoc(doc(db, 'classes', code))
+        .then(snap => {
+          if (cancelled) return;
+          if (snap.exists()) {
+            const d = snap.data();
+            setLookedUpClass({ className: d.className, yearGroup: d.yearGroup });
+            // Known before the picker renders, which is what lets the picker change behaviour.
+            setIsZooYardClass(d.sessionType === 'zooyard');
+          } else {
+            setLookedUpClass(null);   // a real answer: no such class
+          }
+        })
+        .catch(err => {
+          if (cancelled) return;
+          if (attempt < 3) { attempt += 1; timers.push(setTimeout(run, attempt * 400)); return; }
+          console.warn('[join] class lookup failed after retries:', err?.code || err);
           setLookedUpClass(null);
-        }
-      })
-      .catch(() => { if (!cancelled) setLookedUpClass(null); });
-    return () => { cancelled = true; };
+        });
+    };
+    run();
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
   }, [classCode]);
 
   const handleCodeContinue = async () => {
     const code = normaliseCode(classCode);
     if (code.length !== 6) { setJoinError('Code not found - check with your teacher.'); return; }
-    if (!lookedUpClass) { setJoinError('Code not found - check with your teacher.'); return; }
 
     setLoading(true);
     setJoinError('');
     try {
+      // ⚠⚠ THE PREVIEW LOOKUP IS A CONVENIENCE, NOT THE GATE. The button used to be disabled
+      //    until that background read returned, so a student whose first read failed could not
+      //    press Continue at all. Pressing it now does the authoritative check itself, which
+      //    means a six-character code always gets an answer on the first attempt.
+      if (!lookedUpClass) {
+        const snap = await getDoc(doc(db, 'classes', code));
+        if (!snap.exists()) { setJoinError('Code not found - check with your teacher.'); return; }
+        const d = snap.data();
+        setLookedUpClass({ className: d.className, yearGroup: d.yearGroup });
+        setIsZooYardClass(d.sessionType === 'zooyard');
+      }
       const studentsSnap = await getDocs(collection(db, 'classes', code, 'students'));
       const taken = [], restored = [], progress = {};
       studentsSnap.docs.forEach(d => {
@@ -222,7 +250,9 @@ export default function StudentJoinScreen() {
   };
 
   const codeBorder = joinError && step === 'code' ? '#ef4444' : lookedUpClass ? '#22c55e' : 'var(--t-stone)';
-  const codeReady  = normaliseCode(classCode).length === 6 && !!lookedUpClass;
+  // ⚠️ Six characters is enough to let them press Continue. 🚫 Do not add `&& lookedUpClass`
+  //    back: that makes a background read a prerequisite for using the screen at all.
+  const codeReady  = normaliseCode(classCode).length === 6;
 
   return (
     <div style={{ position:'fixed', inset:0, background:'linear-gradient(160deg, var(--t-forest) 0%, var(--t-deep) 55%, var(--t-mid) 100%)', display:'flex', alignItems:'center', justifyContent:'center', padding:'clamp(1rem, 5vw, 2rem)', overflow:'auto' }}>
