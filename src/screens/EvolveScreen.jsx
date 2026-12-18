@@ -969,10 +969,19 @@ export default function EvolveScreen() {
   // 🚫 Do not "tidy" this into a single reflow on the state change. That is the version that
   //    does not work.
   // ⚠️ ZooSnooz has the same viewfinder shape and has never been tested for this.
+  // ⚠⚠⚠ DELIBERATELY NOT KEYED ON `recording`. Reported after the nudge shipped: pressing
+  //    Record FLIPS the state - normal becomes shrunk, shrunk becomes normal. A toggle, not a
+  //    failure. Two things repaint the layer at that moment, MediaRecorder attaching and our
+  //    own nudge, so they were cancelling each other out and the result was a coin flip.
+  //    Taking `recording` out leaves exactly one of them, so the behaviour is at least
+  //    deterministic and tells us which one does the damage.
+  // ⚠️ If it now NEVER shrinks on Record, our nudge was the thing breaking a good state.
+  //    If it ALWAYS shrinks on Record, MediaRecorder is, and the nudge has to fire later than
+  //    the recorder settles rather than alongside it.
   useEffect(() => {
     if (phase !== 'record') return;
     scheduleNudges();
-  }, [phase, recording, frontCam, scheduleNudges]);
+  }, [phase, frontCam, scheduleNudges]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
