@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { useStudent } from '../context/StudentContext';
 import { EVOLVE_CHAPTERS, EVOLVE_STORY_ORDER, EVOLVE_CHAPTER_WORDS as WORDS, EVOLVE_THEME as T, EVOLVE_MIN_WORDS } from '../data/evolveAnimals';
@@ -326,58 +326,25 @@ function Shell({ children, onHome, scroll = true }) {
            and the student had to scroll to reach the shutter — the exact complaint ZooSnooz
            got. The max-height is the same bound the box uses, so the stage never asks for more
            height than the available WIDTH can satisfy at this aspect. */
-        /* ⚠️ The stage centres the frame with flex. 🚫 NOT with absolute positioning plus a
-           translate on the frame - see the note on .ev-cam. */
         .ev-cam-stage { position: relative; height: 44vh; min-height: 190px;
           max-height: calc((min(100vw, 620px) - 2.5rem) / var(--ev-capture-aspect));
-          display: flex; align-items: center; justify-content: center;
           margin: 0 0 0.45rem; }
         .ev-cam-stage.is-play { height: 42vh; margin-bottom: 0.9rem; }
-        /* ⚠⚠ THE FRAME FILLS THE STAGE. IT MUST NOT CARRY aspect-ratio. This had
-           aspect-ratio + max-height + top/bottom all on one element, and the comment above it
-           claimed the pair was safe because the two bounds "agree numerically". On WebKit it is
-           not: the height becomes ambiguous, so a height of 100% on the <video> inside has nothing
-           to resolve against, the video falls back to its INTRINSIC size, and the picture draws
-           as a small rectangle floating in the middle of a correctly-sized frame - black on all
-           four sides. Photographed on an iPhone in selfie mode, 2026-12-17: a 9:16 stream
-           rendered about 36% of the frame's width and 58% of its height.
-           🚫 Never put aspect-ratio on this element. The STAGE owns the size; this just fills it.
-           ⚠️ That is also why reflowing the element did not help - the layer was never stale,
-           the layout was simply wrong, and it recomputed to the same wrong answer every time. */
-        /* ⚠⚠⚠ NO TRANSFORM ON THIS ELEMENT, AND NO ABSOLUTE POSITIONING. Measured on the
-           device with the frame at 176x314 and the stream at 720x1280 - the SAME 9:16 ratio,
-           so object-fit: contain should have filled it exactly. It did not: the picture painted
-           at about 58% in each direction, black on all four sides INSIDE a correctly sized box.
-           Every number in the inspector was right, so this is not layout - WebKit was
-           compositing the video at the wrong scale, and a transformed ancestor around a <video>
-           is the classic iOS cause. The frame was being centred with translate(-50%,-50%).
-           ✅ The stage centres it with flex instead, so there is no transform anywhere above the
-           video and nothing to scale its layer.
-           🚫 Do not centre this with position:absolute + translate again, however tidy it looks. */
         .ev-cam {
-          position: relative;
-          max-width: 100%; max-height: 100%;
-          display: flex; align-items: center; justify-content: center;
+          position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+          width: auto; max-width: 100%;
+          /* ⚠️ The same bound on the other axis, so the two agree numerically and the shape
+             holds whichever one the engine applies first. WebKit is the engine that matters and
+             its clamp-then-recompute behaviour is not something to bet a film on. */
+          max-height: calc((min(100vw, 620px) - 2.5rem) / var(--ev-capture-aspect));
+          aspect-ratio: var(--ev-capture-aspect);
           border-radius: 16px; overflow: hidden; background: #000;
           box-shadow: 0 14px 40px rgba(0,0,0,0.45);
         }
-        /* The parent now has a definite height from the stage, so these percentages resolve. */
-        /* ⚠⚠ NOT position:absolute WITH inset:0. A replaced element given left+right+top+bottom
-           AND an explicit width/height is OVER-CONSTRAINED, and WebKit resolved it against the
-           insets rather than the size we set - so the pixel sizing in JS had no effect and the
-           picture kept drawing at its intrinsic size, small and centred. The parent is a flex
-           box now and the video is an ordinary item, so the width and height it is given are
-           the width and height it uses.
-           🚫 Do not put position:absolute back on this element. */
-        .ev-cam video { width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
-        /* ⚠⚠ CONTAIN, NOT COVER, AND THIS WAS TRIED BOTH WAYS. Cover fills the frame by
-           cropping, and the stream is 9:16 against a frame that is close to square - so it threw
-           away the top and bottom and the student was zoomed into their own nose. Contain gives
-           the full height of the frame with black down the sides, inside a rounded black box
-           where it reads as deliberate.
-           ⚠️ Contain only looks wrong while .ev-cam is mis-sized. With the frame filling the
-           stage the picture is FULL HEIGHT; it was the broken layout above, not contain, that
-           made the small rectangle. 🚫 Do not "fix" bars at the sides by switching to cover. */
+        /* ⚠️ absolute + inset, NOT width/height 100%. A percentage height does not resolve
+           against a box whose height came from the aspect, so the video sits at its intrinsic
+           size pinned to the top with dead black beneath. */
+        .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
 
         /* The shutter row, deliberately the camera-app shape ZooSnooz uses. */
         .ev-shutter { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.15rem 0.25rem; margin-bottom: 0.4rem; }
@@ -821,7 +788,6 @@ export default function EvolveScreen() {
   const [saving, setSaving] = useState(false);
 
   const [recording, setRecording] = useState(false);
-  const camStageRef = useRef(null);   // the record screen's stage, measured to size the preview
   const [countdown, setCountdown] = useState(CLIP_SECONDS);
   const [camError, setCamError] = useState('');
   const [frontCam, setFrontCam] = useState(true);
@@ -955,101 +921,13 @@ export default function EvolveScreen() {
   // ── Camera lifecycle ──
   // Forces WebKit to rebuild a live video's layer after the stream changes shape. See the
   // comment on the record-screen <video>.
-  // Take the element out of layout and put it back, so WebKit rebuilds the layer it sized for
-  // the stream's PREVIOUS shape. Twice: once now, once after a frame, because the second shape
-  // change can land between them.
-  const reflowVideoEl = useCallback((v) => {
-    if (!v) return;
+  const reflowLiveVideo = useCallback((e) => {
+    const v = e.currentTarget;
     v.style.display = 'none';
     void v.offsetHeight;
     v.style.display = '';
-    requestAnimationFrame(() => {
-      if (!v.isConnected) return;
-      v.style.display = 'none'; void v.offsetHeight; v.style.display = '';
-    });
+    requestAnimationFrame(() => { v.style.display = 'none'; void v.offsetHeight; v.style.display = ''; });
   }, []);
-  const reflowLiveVideo = useCallback((e) => reflowVideoEl(e.currentTarget), [reflowVideoEl]);
-
-  // ⚠⚠⚠ THE LIVE VIDEO IS SIZED IN PIXELS FROM JS, NOT IN CSS. DO NOT "SIMPLIFY" THIS BACK.
-  //    Three CSS attempts failed here, and the last one failed INTERMITTENTLY, which is the
-  //    tell: the student reported the picture flipping between the right size and a small
-  //    rectangle, on pressing Record and on flipping the camera. A percentage height on the
-  //    <video> has to resolve against the frame, the frame's height comes from a vh stage, and
-  //    WebKit sometimes resolves the video before the stage settles. When it loses that race
-  //    the video falls back to its intrinsic size and draws as a small rectangle with black on
-  //    ALL FOUR sides - photographed twice on a real iPhone, at ~31% of the frame's width and
-  //    ~59% of its height both times.
-  // ✅ Explicit pixel width/height cannot lose a race: there is nothing left to resolve. The
-  //    ResizeObserver re-applies on every stage change (orientation, Safari's bars showing and
-  //    hiding), and the interval also catches the stream itself reshaping, which fires no
-  //    layout event at all.
-  // ⚠️ object-fit: contain still does the fitting; this only guarantees the BOX is right.
-  // 🚫 Only the live preview. The playback <video> keeps its CSS sizing.
-  useEffect(() => {
-    if (phase !== 'record') return;
-    const stage = camStageRef.current, v = videoRef.current;
-    if (!stage || !v) return;
-    const cam = stage.querySelector('.ev-cam');
-    const fit = () => {
-      const r = stage.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      // ⚠⚠ THE FRAME TAKES THE STREAM'S SHAPE. Measured on the device: the stage is 335x314
-      //    - near enough square - while the camera gives 720x1280. object-fit: contain was
-      //    working perfectly and that is exactly the problem: a 9:16 picture contained in a
-      //    square frame is a narrow strip using about half the width, which is the "small
-      //    rectangle" reported for a week. Sizing the FRAME from the live stream means the
-      //    picture fills it edge to edge: no bars, no crop, and the height never changes.
-      // 🚫 Do not go back to a hardcoded capture aspect. It was 390/445 while the camera
-      //    actually sends 9:16, so the frame could never match the picture.
-      const ar = (v.videoWidth && v.videoHeight) ? v.videoWidth / v.videoHeight : 0;
-      let w = r.width, h = r.height;
-      if (ar) { w = Math.min(r.width, r.height * ar); h = w / ar; }
-      const W = Math.round(w) + 'px', H = Math.round(h) + 'px';
-      if (cam && cam.style.width  !== W) cam.style.width  = W;
-      if (cam && cam.style.height !== H) cam.style.height = H;
-      if (v.style.width  !== W) v.style.width  = W;
-      if (v.style.height !== H) v.style.height = H;
-    };
-    fit();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    ro?.observe(stage);
-    const id = setInterval(fit, 250);
-    return () => { ro?.disconnect(); clearInterval(id); };
-  }, [phase, recording, frontCam]);
-
-  // ⚠️ TEMPORARY DIAGNOSTIC, behind ?camdebug=1. The viewfinder sizing has been wrong on
-  //    WKWebView through five attempts and cannot be reproduced on a desktop or in automation,
-  //    so this prints what the device actually computes. Invisible without the flag, so no
-  //    student can meet it. 🚫 Delete this once the viewfinder is confirmed fixed.
-  const camDebug = useMemo(() => {
-    try { return new URLSearchParams(window.location.search).has('camdebug'); } catch { return false; }
-  }, []);
-  const [camStats, setCamStats] = useState('');
-  useEffect(() => {
-    if (!camDebug || phase !== 'record') return;
-    const tick = () => {
-      const stage = camStageRef.current, v = videoRef.current;
-      if (!stage || !v) { setCamStats('no stage/video ref'); return; }
-      const cam = stage.querySelector('.ev-cam');
-      const r = n => n ? Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height) : '-';
-      const cs = window.getComputedStyle(v);
-      setCamStats([
-        'stage ' + r(stage),
-        'cam ' + r(cam),
-        'video ' + r(v),
-        'intrinsic ' + v.videoWidth + 'x' + v.videoHeight,
-        'css w/h ' + cs.width + '/' + cs.height,
-        'inline ' + (v.style.width || '-') + '/' + (v.style.height || '-'),
-        'pos ' + cs.position + ' fit ' + cs.objectFit,
-        'camT ' + (cam ? window.getComputedStyle(cam).transform : '-'),
-        'vidT ' + cs.transform,
-        'dpr ' + window.devicePixelRatio,
-      ].join('  ·  '));
-    };
-    tick();
-    const id = setInterval(tick, 300);
-    return () => clearInterval(id);
-  }, [camDebug, phase, recording, frontCam]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
@@ -1659,12 +1537,7 @@ export default function EvolveScreen() {
               {/* ⚠️ The stage carries the height; .ev-cam derives its width from the capture
                   aspect. 🚫 Do not collapse these two back into one element — see the comment
                   on .ev-cam above. */}
-              {camDebug && (
-                <pre style={{ position:'fixed', top:0, left:0, right:0, zIndex:9999, margin:0,
-                              background:'rgba(0,0,0,0.85)', color:'#9EF5B5', fontSize:'10px',
-                              lineHeight:1.45, padding:'4px 6px', whiteSpace:'pre-wrap' }}>{camStats}</pre>
-              )}
-              <div className="ev-cam-stage" ref={camStageRef}>
+              <div className="ev-cam-stage">
                 <div className="ev-cam">
                   {/* ⚠️ iOS: a live camera stream often reports landscape first and flips to
                       portrait once frames arrive. WebKit keeps the layer it sized for the old
