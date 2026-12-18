@@ -921,13 +921,36 @@ export default function EvolveScreen() {
   // ── Camera lifecycle ──
   // Forces WebKit to rebuild a live video's layer after the stream changes shape. See the
   // comment on the record-screen <video>.
-  const reflowLiveVideo = useCallback((e) => {
-    const v = e.currentTarget;
-    v.style.display = 'none';
+  // ⚠⚠ A 1px SIZE NUDGE, NOT display:none. Blanking the element does force the repaint -
+  //    that is how this was proven on the device - but it removes the picture from layout, and
+  //    four of them in a row is a visible stutter. Changing the height by a pixel and putting
+  //    it back on the next frame forces the same relayout with the picture never disappearing.
+  // 🚫 Do not go back to toggling display. If this ever stops working, make the nudge bigger
+  //    or add another one; do not reach for the blanking version first.
+  const nudgeTimers = useRef([]);
+  const nudgePreview = useCallback(() => {
+    const v = videoRef.current;
+    if (!v || !v.isConnected) return;
+    const h = Math.round(v.getBoundingClientRect().height);
+    if (!h) return;
+    v.style.height = (h - 1) + 'px';
     void v.offsetHeight;
-    v.style.display = '';
-    requestAnimationFrame(() => { v.style.display = 'none'; void v.offsetHeight; v.style.display = ''; });
+    requestAnimationFrame(() => { if (v.isConnected) v.style.height = ''; });
   }, []);
+
+  // ⚠⚠ WHENEVER THE STREAM'S CONSUMERS CHANGE, NOT JUST ON RECORD. Reported after the first
+  //    fix: "sometimes it was shrunk before I clicked the record button". WebKit mis-rasterises
+  //    the layer when the stream is attached as well, so the same nudges run on attach, on
+  //    camera flip and on record.
+  // ⚠️ The delays are the point: an immediate nudge runs BEFORE WebKit breaks the layer and
+  //    does nothing at all. Two is enough now that attach is covered too.
+  const scheduleNudges = useCallback(() => {
+    nudgeTimers.current.forEach(clearTimeout);
+    nudgeTimers.current = [120, 600].map(ms => setTimeout(nudgePreview, ms));
+  }, [nudgePreview]);
+  useEffect(() => () => nudgeTimers.current.forEach(clearTimeout), []);
+
+  const reflowLiveVideo = useCallback(() => scheduleNudges(), [scheduleNudges]);
 
   // ⚠⚠⚠ NUDGE THE PREVIEW SHORTLY AFTER RECORDING STARTS. DO NOT DO IT AT THE SAME INSTANT.
   //    Symptom: the viewfinder is correct until Record is pressed, then the picture paints at
@@ -948,17 +971,8 @@ export default function EvolveScreen() {
   // ⚠️ ZooSnooz has the same viewfinder shape and has never been tested for this.
   useEffect(() => {
     if (phase !== 'record') return;
-    const v = videoRef.current;
-    if (!v) return;
-    const nudge = () => {
-      if (!v.isConnected) return;
-      v.style.display = 'none';
-      void v.offsetHeight;
-      v.style.display = '';
-    };
-    const timers = [80, 300, 700, 1400].map(ms => setTimeout(nudge, ms));
-    return () => timers.forEach(clearTimeout);
-  }, [phase, recording, frontCam]);
+    scheduleNudges();
+  }, [phase, recording, frontCam, scheduleNudges]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
