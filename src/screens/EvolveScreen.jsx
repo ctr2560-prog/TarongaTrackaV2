@@ -326,8 +326,11 @@ function Shell({ children, onHome, scroll = true }) {
            and the student had to scroll to reach the shutter — the exact complaint ZooSnooz
            got. The max-height is the same bound the box uses, so the stage never asks for more
            height than the available WIDTH can satisfy at this aspect. */
+        /* ⚠️ The stage centres the frame with flex. 🚫 NOT with absolute positioning plus a
+           translate on the frame - see the note on .ev-cam. */
         .ev-cam-stage { position: relative; height: 44vh; min-height: 190px;
           max-height: calc((min(100vw, 620px) - 2.5rem) / var(--ev-capture-aspect));
+          display: flex; align-items: center; justify-content: center;
           margin: 0 0 0.45rem; }
         .ev-cam-stage.is-play { height: 42vh; margin-bottom: 0.9rem; }
         /* ⚠⚠ THE FRAME FILLS THE STAGE. IT MUST NOT CARRY aspect-ratio. This had
@@ -341,13 +344,19 @@ function Shell({ children, onHome, scroll = true }) {
            🚫 Never put aspect-ratio on this element. The STAGE owns the size; this just fills it.
            ⚠️ That is also why reflowing the element did not help - the layer was never stale,
            the layout was simply wrong, and it recomputed to the same wrong answer every time. */
-        /* ⚠️ Centred by transform, NOT by inset:0. The frame is given an explicit width and
-           height in JS (see fit), and left+right+width together is the over-constraint that
-           silently discarded the sizing once already. Percentages here are only the fallback
-           for the frame before the stream reports its shape. */
+        /* ⚠⚠⚠ NO TRANSFORM ON THIS ELEMENT, AND NO ABSOLUTE POSITIONING. Measured on the
+           device with the frame at 176x314 and the stream at 720x1280 - the SAME 9:16 ratio,
+           so object-fit: contain should have filled it exactly. It did not: the picture painted
+           at about 58% in each direction, black on all four sides INSIDE a correctly sized box.
+           Every number in the inspector was right, so this is not layout - WebKit was
+           compositing the video at the wrong scale, and a transformed ancestor around a <video>
+           is the classic iOS cause. The frame was being centred with translate(-50%,-50%).
+           ✅ The stage centres it with flex instead, so there is no transform anywhere above the
+           video and nothing to scale its layer.
+           🚫 Do not centre this with position:absolute + translate again, however tidy it looks. */
         .ev-cam {
-          position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-          width: 100%; height: 100%;
+          position: relative;
+          max-width: 100%; max-height: 100%;
           display: flex; align-items: center; justify-content: center;
           border-radius: 16px; overflow: hidden; background: #000;
           box-shadow: 0 14px 40px rgba(0,0,0,0.45);
@@ -1032,6 +1041,8 @@ export default function EvolveScreen() {
         'css w/h ' + cs.width + '/' + cs.height,
         'inline ' + (v.style.width || '-') + '/' + (v.style.height || '-'),
         'pos ' + cs.position + ' fit ' + cs.objectFit,
+        'camT ' + (cam ? window.getComputedStyle(cam).transform : '-'),
+        'vidT ' + cs.transform,
         'dpr ' + window.devicePixelRatio,
       ].join('  ·  '));
     };
