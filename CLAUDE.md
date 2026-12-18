@@ -23,6 +23,122 @@ region: `australia-southeast1`. ⚠️ See **Build & Deploy** — these two drif
 
 ---
 
+## Where we left off (2026-12-16 → 12-18) — the viewfinder, and three ways to be locked out
+
+### ⚠⚠⚠ THE EVOLVE VIEWFINDER IS A CANVAS NOW. DO NOT TURN IT BACK INTO A `<video>`.
+
+**Symptom.** On the record screen the camera picture drew at roughly **58%** of its correct
+size, centred, with black on all four sides. Cosmetic — the recorded clip was always right,
+because the recorder reads the **MediaStream** and never the element — but it is the student's
+entire view of what they are filming.
+
+**It took SEVEN failed attempts, and every one of them was aimed at the wrong thing.** The
+reflow, the `aspect-ratio` removal, `cover`, pixel sizing from JS, the flex item, sizing the
+frame from the stream, the timed repaints. All of them adjusted the FRAME. Three measurements
+from the device, taken in Safari Web Inspector with the phone plugged in, ended it:
+
+| measured on the phone | before Record | after Record |
+|---|---|---|
+| `stage` / `cam` / `video` boxes | 335x314 / 275x314 / 275x314 | **identical** |
+| `window` | 375x679 | **identical** |
+| stream `videoWidth x videoHeight` | 720x1280 | **identical** |
+
+Nothing moves. Not the layout, not the viewport, not the camera. The box was always correct and
+the picture inside it was being painted wrong.
+
+⚠⚠ **AND EVERY EVENT TOGGLES IT.** Flipping the camera flips it, pressing Record flips it, a
+forced repaint flips it — normal to shrunk AND shrunk to normal. That is what makes it
+unfixable from CSS: **you cannot settle a toggle by toggling it**, and nothing in JS can read
+which of the two states the compositor is in, so no nudge, resize or re-timing can reliably land
+on the right one.
+
+✅ **The fix: stop asking WebKit to draw the video.** The stream is drawn to a `<canvas>` every
+frame, at a size we choose, with the contain maths in code. There is no video layer on screen to
+mis-scale. Same video-into-canvas pattern the ZooSnooz stitcher already uses on these devices.
+
+🚫 **The `<video>` must stay in the DOM and stay PAINTED** — 2px at `opacity: 0.01`, never
+`display:none`, `visibility:hidden` or zero size. Each of those stops the decode on iOS and
+`drawImage` gets nothing. Same trap as rule 0z; it has now cost this project two days once and
+a week of back-and-forth here.
+⚠️ Only the **preview** is mirrored, inside the canvas. The clip is never mirrored.
+⚠️ **ZooSnooz has the same viewfinder construction and has never been tested for this.** If it
+shows the same shrink, the canvas is the fix there too — and a fix in one does NOT reach the
+other, exactly like the three stitchers.
+
+⚠⚠ **THE METHOD LESSON, WHICH IS THE EXPENSIVE PART.** Six of the seven attempts were shipped on
+a plausible mechanism without ever observing the device. The bug is WKWebView-only: desktop
+cannot reproduce it and automation cannot drive `getUserMedia`. **Chrome on iOS is WKWebView and
+exposes no remote debugging at all**, so the only routes to real data are Safari on the phone
+with the Mac's Web Inspector, or a temporary on-screen readout behind a URL flag. Reach for one
+of those FIRST on any iOS-only rendering bug.
+
+### Three ways a device could lock you out of the portals
+
+⚠⚠ **A SAVED STUDENT SESSION USED TO MAKE THE STAFF AND TEACHER PORTALS UNREACHABLE.** Two
+mechanisms swallowed them: `App.jsx` short-circuits on `sessionType` BEFORE the screen switch,
+and `AppContext`'s initial screen returns `'map'` whenever a student session exists, BEFORE it
+reads the URL. So anyone who had once joined a class as a student on that browser could type
+`/adminLogin` and get the student's programme, with nothing on screen to say why. Both now defer
+to `MODE_EXEMPT_SCREENS` in `src/constants/screens.js`. 🚫 Never add a student screen to that list
+— a reload must still drop a student back into their session.
+
+⚠️ **Tracka Trek had no way out of a session at all.** `clearStudentSession` had exactly one
+caller for that programme, `SubmissionCompleteScreen`, so a session could only be ended by
+finishing the excursion. Every other mode has a Leave control; the student map now has one too,
+quiet and behind a confirm. ✅ It clears LOCAL keys only — the work is in Firestore under the
+class code and alias, and re-joining restores it.
+
+⚠️ **Clearing cache does not disable extensions.** A staff member could not reach the dashboard
+in normal Chrome but could in incognito, after clearing everything. Incognito disables
+extensions; clearing browsing data never does. An extension was injecting into the page and
+crashing the dashboard. **"Works in incognito, fails normally, clearing data changes nothing" is
+an extension, every time.**
+
+### ⚠⚠ A CRASH USED TO LOOK LIKE A KOALA VIDEO
+
+There was **no error boundary anywhere in this app**. The splash lives outside `#root` in
+`index.html` and is only ever hidden by JavaScript, so any throw on any screen unmounted the
+tree, left nothing to dismiss the splash, and the user sat looking at a full-screen animal video
+with no message and nothing to click. `components/ErrorBoundary.jsx` now catches it, hides the
+splash itself, and **shows the real error text** — a staff member who can read "X is not a
+function" can report it; "Something went wrong" cannot be acted on.
+
+### The class code field dropped characters on iOS
+
+The field is controlled and uppercases every keystroke while iOS is auto-capitalising and
+running predictive text: the keyboard inserts a character, React replaces the value, and the
+pending composition is discarded. Students had found the workaround themselves — backspace and
+retype. Fixed with `autoCapitalize="characters"` (so the keyboard produces what the transform
+wants and there is nothing to replace) plus `autoCorrect`, `spellCheck` and `autoComplete` off.
+🚫 Do not strip those because the field "looks fine on a laptop" — a desktop keyboard has no
+composition step and cannot reproduce it.
+
+### Also shipped
+
+- **The Evolve How-to opens with the mode.** It was gated on the resume read (`readStudent()`
+  with a retry, seconds on a poor connection), so it dropped on top of a student who had already
+  started reading. The flag is in localStorage, so it is decided at mount. 🚫 Do not move it back
+  behind the resume read.
+- **"Before and after" is two class bars** on the teacher's class screen, with the "two separate
+  tests" disclosure on an info control beside the heading. 🚫 Never label the gap as an
+  improvement score. There is deliberately **no delta chip**: the difference of two percentages
+  is percentage POINTS, and the real English class is 30 → 100, which a chip called "+70%
+  growth" when the relative change is +233%.
+- **The class sidebar lost its scaffolding**, not its content: four labelled sections to two, the
+  duplicated class name and school gone, and the GPS panel reduced to a labelled switch. It fits
+  without scrolling now — 732px of content in an 801px viewport.
+- **Wildest Dreams speaks in a real human voice.** All 39 clips recorded and converted, closing
+  the macOS "Karen" licensing problem. ⚠⚠ The trim needs DIFFERENT rules at the head and the
+  tail: `silenceremove` stops at the first sample over its threshold, and a keyboard click is far
+  over it, so `animal-kangaroo` shipped as 1.77s of which the first **1.08s** was a click and
+  room tone. `start_duration` steps over the click — but the same value on the TAIL cut the ends
+  off sentences. 🚫 Never collapse HEAD and TAIL into one variable.
+- **"Take a photo instead" was removed** from Wildest Dreams at Cameron's call. It had been
+  recording four seconds of live camera because the paint loop repainted from the live `<video>`
+  rather than the grabbed frame. The recording ceiling (`WD_MAX_RECORD_SECONDS`) stays.
+
+---
+
 ## Where we left off (2026-11-17 → 11-19) — the first ZooSnooz trial, and what it broke
 
 **ZOO CREW SRHS, class `ZOR3FZ`, 17 November, 10:50am–12:30pm.** The first ZooSnooz run with a
