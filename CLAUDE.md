@@ -23,6 +23,107 @@ region: `australia-southeast1`. ⚠️ See **Build & Deploy** — these two drif
 
 ---
 
+## 📍 CURRENT STATE — every line checked against the source on 2026-12-19
+
+⚠️⚠️ **THIS BLOCK IS THE AUTHORITATIVE STATUS. The dated "Where we left off" sections below are a
+journal: each was true when written and several have been superseded.** The old "⚠️ Do these
+first" list (still further down, kept for its reasoning) had items marked 🔴 open that shipped
+weeks ago, and one that described a file as lacking a mechanism it now has. **Where this block
+and a dated section disagree, this block wins** — every claim here was re-derived from the code
+on 2026-12-19, not remembered.
+
+🚫 **Do not add a new status list. Update this one, and date what you change.** A second status
+list is how the first one went stale.
+
+### Proven on a real device
+| What | Evidence |
+|---|---|
+| ZooSnooz documentary, end to end | Safari + Chrome on iOS, with screen locks, Cameron 2026-11-07 |
+| ZooSnooz film built on the server | the Taronga trial, 2026-11-17 |
+| **Wildest Dreams, end to end** | ⚠️ **Found in the bucket on 2026-12-19, never recorded in this file.** `TTKUQ7/Bilby` completed a full run on **2026-11-29**: three clips stitched into a 3.1MB film, keepsake record written with a souvenir token. ✅ It also confirms the path migration works in WD — `filmURL` holds a bare storage path, not a URL |
+| Evolve canvas viewfinder | Cameron, 2026-12-18 — the first run that held its size |
+| Class code accepted first try | Cameron, 2026-12-18 |
+
+### Live, but NEVER proven on a phone
+- 🔴 **No iPhone has ever produced an Evolve clip.** Every clip in the bucket is Chromium-encoded,
+  so every "iPhone test" on record was a laptop or device emulation. Evolve runs on student phones
+  at a twilight excursion — that is precisely the exposure.
+- 🔴 **No iPhone has produced a Wildest Dreams clip either.** ⚠️ The "exactly one clip in
+  existence" line elsewhere in this file is **out of date** — as of 2026-12-19 the bucket holds
+  four objects: `TTKUQ7/Wallaby/lion.webm` plus `TTKUQ7/Bilby/{koala,tiger,film}.webm`. But all
+  four are **WebM**, and iOS records MP4, so all four came from Chromium. 🚫 Do not read "a film
+  was produced" as "it works on a phone".
+- 🟡 **The 39 Wildest Dreams voice clips have never been listened to.** They are verified by
+  measurement only — real audio, sane duration, sane words/sec, decoded peak under -0.5 dBFS.
+  The biggest trims, so the likeliest to have clipped a word: `wd-offline`, `wd-saved`,
+  `animal-koala`, `animal-gorilla`.
+
+### Open, in priority order
+
+1. 🔴 **ZooSnooz AND Wildest Dreams still show a live `<video>` as the viewfinder, so both carry
+   the WKWebView toggle bug Evolve just spent a week on.** Verified 2026-12-19:
+   `EvolveScreen.jsx` is the **only** canvas preview (`previewCanvasRef`, `.ev-cam-canvas`);
+   `ZooSnoozScreen.jsx:3770` and `modes/wildest-dreams/components/Recorder.jsx:201` both render
+   the stream straight into a `<video>`. If either shrinks on record, **the canvas is the fix**,
+   and copying it is mechanical — see the Evolve section directly below. 🚫 A fix in one does not
+   reach the other.
+2. 🔴 **Any student record can be read or altered by anyone, and App Check is the only thing in
+   the way.** This is documented at length in `firestore.rules` and is not a rules tweak: closing
+   it means routing student writes through a Cloud Function. Measured 2026-12-19: 134 student
+   records across 16 classes. ⚠️ **Confirm App Check is set to *Enforced*, not *Monitored*, for
+   both Firestore and Authentication** — the whole posture rests on it and it cannot be read from
+   the CLI with local credentials.
+3. 🟡 **Listen to the voice pack** (above).
+4. 🟡 **Microsoft sign-in** is agreed with Taronga and not built — they supply a client ID and
+   secret and allow the redirect; then it is one `defaultSupportedIdpConfigs` call and a button.
+5. 🟡 **There is still no automatic deletion of anything.** The parent letters were corrected to
+   describe that truthfully. 🚫 Never restore a retention claim to a letter before the job exists.
+6. ⬜ **Carried over from earlier sessions, not re-verified on 2026-12-19:** the English story
+   timeline reveals its MCQ underneath rather than on its own page, and the Stage 1–2 Dingo Quiz
+   screen (`screens/missions/DingoMission.jsx`) has never been reworked.
+
+### 🔒 Security check run 2026-12-19 — clean, and how it was done
+
+Asked "how do I tell if Tracka has been hacked?", so this is the repeatable procedure.
+
+| Checked | Result |
+|---|---|
+| Served bundle vs source | `index-BDDaXmyh.js` on tarongatracka.com.au is **byte-identical** to what `main` builds — Vite hashes on content, so this proves the live site is the source |
+| Live HTML third-party origins | Google Fonts only; one script, one stylesheet |
+| Commits / authors | all 519 from Cameron's four machines; no force-push in the reflog |
+| Collaborators, deploy keys, webhooks, Actions secrets | one (him), none, none, none; workflow untouched since 3 May |
+| Deployed functions vs source | **11 both sides, exact match** — no rogue function |
+| `staffAdmins` | 5, all invited by Cameron or his DET account |
+| `accessCodes` | 90, one still flagged active (`ROAR-1801`) but expired 7 July — dead |
+| `adminAuthAttempts` | one entry, count of 1, 3 October — no brute force |
+
+⚠️ **What this procedure CANNOT detect: a quiet read of student data.** Reads leave no trace in
+Firestore, and open item 2 above is exactly that surface. "No evidence of compromise" here means
+no evidence of **tampering**.
+
+⚠️ **App Check enforcement cannot be read with local Application Default Credentials** — the API
+returns `SERVICE_DISABLED` for want of a quota project. Check it in the Firebase Console.
+
+**Two accounts worth a human's eye** (Cameron knows the names; the code cannot tell staff from
+student, because NSW DET uses the same address format for both): `www@det.nsw.edu.au` signed up
+2026-12-11 and created nothing, and five teacher accounts appeared 12-13 → 12-15, each creating
+one class, with `8SCI2026` created twice by two different accounts.
+
+### Verified counts (2026-12-19)
+37 screens · 11 missions · 15 components · 17 utils · 11 Cloud Functions · 23 Firestore
+collections · 16 classes · 134 student records · 16 teacher accounts · 5 staff admins.
+🚫 Do not quote a count from a dated section below without re-checking it.
+
+### ⚠️ This file is 5,500 lines and ~370KB
+
+It loads into context in full, every session. Everything in it is hard-won and none of the bug
+rules should be deleted — but the dated journal sections are the bulk of it and the oldest are
+largely superseded by the rules they produced. **If it needs to come down, the split is
+`CLAUDE-history.md` for the dated narrative, with every ⚠️/🚫 rule staying here.** Not done
+unilaterally: the judgement of which line is a lesson and which is narrative is Cameron's.
+
+---
+
 ## Where we left off (2026-12-16 → 12-18) — the viewfinder, and three ways to be locked out
 
 ### ⚠⚠⚠ THE EVOLVE VIEWFINDER IS A CANVAS NOW. DO NOT TURN IT BACK INTO A `<video>`.
@@ -61,9 +162,10 @@ mis-scale. Same video-into-canvas pattern the ZooSnooz stitcher already uses on 
 `drawImage` gets nothing. Same trap as rule 0z; it has now cost this project two days once and
 a week of back-and-forth here.
 ⚠️ Only the **preview** is mirrored, inside the canvas. The clip is never mirrored.
-⚠️ **ZooSnooz has the same viewfinder construction and has never been tested for this.** If it
-shows the same shrink, the canvas is the fix there too — and a fix in one does NOT reach the
-other, exactly like the three stitchers.
+⚠️ **ZooSnooz AND Wildest Dreams both still show a live `<video>`, and neither has been tested
+for this.** Verified 2026-12-19: Evolve is the only canvas preview in the app. If either shrinks
+on record, the canvas is the fix there too — and a fix in one does NOT reach the other, exactly
+like the two client stitchers.
 
 ⚠⚠ **THE METHOD LESSON, WHICH IS THE EXPENSIVE PART.** Six of the seven attempts were shipped on
 a plausible mechanism without ever observing the device. The bug is WKWebView-only: desktop
@@ -513,8 +615,11 @@ Three strands, all following from the ZooSnooz work in the section below.
 
 ### ✅ EVOLVE NOW HAS EVERYTHING ZOOSNOOZ LEARNED
 
-🚫 **The three stitchers are deliberate copies and a fix in one does NOT reach the others.** That
+🚫 **The client stitchers are deliberate copies and a fix in one does NOT reach the others.** That
 is why Evolve was still carrying every fault, character for character, after ZooSnooz was fixed.
+⚠️ **As of 2026-11-17 there are TWO client stitchers, not three** — `utils/evolveFilm.js` and
+`modes/wildest-dreams/film.js`. ZooSnooz's documentary is composed server-side with ffmpeg by the
+`buildZooSnoozFilm` Cloud Function; there is no ZooSnooz stitcher in `src/` to go looking for.
 
 **`utils/evolveFilm.js`, all five ported (`7013b3c`):** the detached `<video>` (see rule 0z), the
 `play()` promise escaping `try/catch`, the watchdog self-heal, the swallowed
@@ -810,7 +915,11 @@ already accepted both.
 
 ### 🔴 EVOLVE AND WILDEST DREAMS STILL CARRY THESE BUGS
 
-🚫 **The three stitchers are deliberate copies and a fix in one does NOT reach the others.**
+🚫 **The client stitchers are deliberate copies and a fix in one does NOT reach the others.**
+
+⚠️ **Read the ZooSnooz row as history.** Since 2026-11-17 the ZooSnooz documentary is built
+server-side with ffmpeg (`buildZooSnoozFilm`), so the client stitcher the row describes no longer
+exists. **Two client stitchers remain: Evolve and Wildest Dreams.**
 
 | | detached `<video>` | broken `play()` catch | visibility handling | iOS label trap |
 |---|---|---|---|---|
@@ -844,8 +953,11 @@ which is the right question when constructing a MediaRecorder and the wrong one 
 blob. Both Wildest Dreams upload sites had been calling it **at upload time**, which is the tell.
 
 ⚠️ **No real clip was ever corrupted by this**, checked against the bucket: the only Wildest
-Dreams media in existence is `wildestDreams/TTKUQ7/Wallaby/lion.webm`, genuine WebM (magic
-`1a45dfa3`), VP9/Opus, **1280x720 landscape** — a laptop webcam in Chrome. Consistent with the
+Dreams media in existence ~~is~~ **was** `wildestDreams/TTKUQ7/Wallaby/lion.webm`, genuine WebM
+(magic `1a45dfa3`), VP9/Opus, **1280x720 landscape** — a laptop webcam in Chrome.
+⚠️ **STALE as of 2026-12-19: there are four objects now.** `TTKUQ7/Bilby` completed a full run on
+2026-11-29 (`koala`, `tiger`, and a stitched `film.webm`). Still all WebM, so still all Chromium.
+See 📍 CURRENT STATE at the top. Consistent with the
 rest of this document: no iPhone has ever produced a clip in this project. **The fix is
 preventive, so there is nothing to re-film.**
 
@@ -1132,10 +1244,18 @@ sections below.
    `<video>` gets no canvas pixels in WKWebView.
    ✅ **Evolve was ported on 2026-11-03** — all five fixes, plus the film's look and the camera
    screen. ⚠️ Still untested on a device, and no iPhone has ever produced an Evolve clip.
-   🔴 **The replacement for this item: WILDEST DREAMS.** It has the detached element and no
-   visibility handling whatsoever, and it is entirely video.
+   ~~🔴 **The replacement for this item: WILDEST DREAMS.** It has the detached element and no
+   visibility handling whatsoever, and it is entirely video.~~
+   ✅ **SUPERSEDED — Wildest Dreams was levelled on 2026-11-12 (`c682cf7`).** Verified again
+   2026-12-19: `modes/wildest-dreams/film.js` appends the element to the document and carries the
+   `visibilitychange` pause/resume. ⚠️ The "no visibility handling whatsoever" above was also an
+   overstatement when written — the draw loop already had the hidden-tab timer and watchdog.
+   🚫 **Do not read a "none at all" in this document as meaning a mechanism is absent. Check the
+   file.** The live replacement for this item is in 📍 CURRENT STATE at the top.
 0a. ~~**`adminWipeAllData` deployed with no source in the repository.**~~ ✅ **FIXED 2026-10-04.**
-   **Source and deployment now match exactly — 9 functions both sides.**
+   **Source and deployment match exactly.** ⚠️ It was **9** functions when this was written;
+   re-verified 2026-12-19 it is **11** both sides (`buildZooSnoozFilm` and `getMp4` were added
+   later). The check is what matters, not the number — re-run it, do not quote this.
 
    ⚠️ **HOW IT WAS RECOVERED, because this is the useful part.** It was NOT rewritten from memory:
    guessing at the scope of a deleter is how you delete the wrong thing. Cloud Functions keeps the
@@ -1544,7 +1664,12 @@ no login at all**, returned: `classes` 10, `students` (collection group) 104, `z
   down if enforcement is switched on before Wildly sends tokens too.**
 
 #### 🔴 STILL OPEN — in rough priority order
-#### ⚠️ Item 2 — signed URLs: STARTED 2026-10-03, BLOCKED ON AN IAM GRANT
+⚠️⚠️ **This heading is stale and kept only for the reasoning underneath it.** Re-checked
+2026-12-19: the signed-URL item below was unblocked the same day it was written, the tokens were
+revoked, and every upload site stores a path. **For what is actually open, read 📍 CURRENT STATE
+at the top of this file.** 🚫 Do not plan work from this list.
+
+#### ✅ Item 2 — signed URLs: STARTED 2026-10-03, BLOCKED ON AN IAM GRANT, THEN UNBLOCKED
 
 `getMediaUrl` is built and deployed. It mints a **v4 signed URL valid for 60 minutes**, and takes
 the storage path **out of the already-stored URL** rather than requiring a migration — so it can
@@ -1691,8 +1816,9 @@ the only way to hold a link now is to have been *given* one.
 ⚠️ **the souvenir token protects the page, not the file** — anyone holding the raw file URL skips
 the token entirely.
 
-**Why it was deferred.** The fix touches every media read path: all three stitchers (ZooSnooz,
-Evolve, Wildest Dreams), `DocumentaryViewer`, the staff film tabs, the Class Details photo grids,
+**Why it was deferred.** The fix touches every media read path: the stitchers (at the time
+ZooSnooz, Evolve and Wildest Dreams; ZooSnooz's moved to the server on 2026-11-17),
+`DocumentaryViewer`, the staff film tabs, the Class Details photo grids,
 the Conservation Gallery and the ZooYard write-up screen. That is the most fragile code in this
 repo — see the Video & media pipeline section, which records three separate silent failures
 (audio with no picture, canvas tainting, CORS mistaken for a stitcher bug). Rewriting it in a
@@ -2364,6 +2490,10 @@ taronga-tracka-vite/
 │   ├── context/
 │   │   ├── AppContext.jsx    # All teacher/admin state + history routing
 │   │   └── StudentContext.jsx
+│   ├── constants/
+│   │   ├── screens.js        # MODE_EXEMPT_SCREENS — the portals a mode must NOT swallow
+│   │   ├── animals.js        # Animal aliases (⚠️ 15 of 30 contain a space)
+│   │   └── tarongaStaff.js   # TARONGA_STAFF_EMAILS — UI only, never the gate
 │   ├── modes/
 │   │   └── wildest-dreams/   # Entire Wildest Dreams mode — see its Deep Reference
 │   ├── screens/
@@ -2569,6 +2699,27 @@ not because nobody has looked at it since.**
 | `prePostLinks/{subject}_{stage}_{timing}` | Admin-managed Canva pre/post-visit lesson links — see Pre/Post-Visit Lessons section |
 | `citizenScienceSubmissions/{submissionId}` | ZooYard citizen science photo submissions, **one per habitat** — see ZooYard Deep Reference |
 | `habitatObservations/{observationId}` | ZooYard field-study readings, **de-identified**, for cross-school aggregation — see ZooYard Deep Reference |
+| `evolve_docs/{docId}` | Evolve keepsake records (film + souvenir token) — doc ID `{classCode}_{studentId}` |
+| `evolveAdvice/{docId}` | Advice Wall submissions — data only, written by `EvolveScreen.jsx`, **no UI reads it yet** |
+| `staffAdmins/{email}` | Staff admin roster. ⚠️ Only existing staff can write it — see `constants/tarongaStaff.js` |
+
+### ⚠️ Collections this app does NOT own (audited live, 2026-12-19)
+
+The project has **23** top-level collections; the table above covers Tracka's. The rest are not
+orphans and 🚫 **must not be "cleaned up" from this repo:**
+
+| Collection | Owner |
+|---|---|
+| `animals`, `contentItems`, `contentStats`, `dashboardConfig`, `resources` | **Wildly by Taronga** (`~/wildly`) — shares this Firebase project. See the Taronga Education ecosystem section. |
+| `publicUsers` (56 docs), `publicSessions` (73 docs) | **Nothing in any current repo reads or writes these.** Almost certainly the pre-Vite vanilla app. ⚠️ Leave them: they are the only record of that era's users. |
+| `adminAuthAttempts/{ip}` | Admin sign-in rate limiter. ⚠️ `allow read, write: if false` — **the client cannot touch it and no current code writes it.** One doc survives, from 2026-10-03. |
+
+⚠️ **`deviceBookings`, `prePostLinks` and `habitatObservations` did not appear in the live listing
+on 2026-12-19**, which means they are simply **empty** — `listCollectionIds` only returns
+collections that hold documents. They are not missing; nothing has been written to them.
+
+🚫 **Never assume a collection here belongs to Tracka because it is in this project.** Two apps
+share it, plus one dead one.
 
 ### ZooSnooz student data location
 ZooSnooz per-animal data lives on the **student document** at `classes/{classCode}/students/{studentId}` under the `zoosnooz` field:
@@ -2591,8 +2742,25 @@ A summary is also written to `zoosnooz_docs/{classCode}_{studentId}` for the NFC
 | `sendMentorReport` | HTTPS (public, token-gated via `MENTOR_REPORT_TOKEN` env var) | Sends the weekly mentor report email to `ctr2560@gmail.com` — see Weekly Mentor Report Automation section |
 | `buildZooSnoozFilm` | HTTPS, teacher or staff ID token, 2GiB / 540s | Assembles a student's documentary from the clips in Storage with `@napi-rs/canvas` + ffmpeg, uploads it as **MP4**, repoints both records. Code in `functions/film/`. See the top section before changing the cards |
 | `getMp4` | HTTPS, **staff ID token only**, 2GiB / 540s | Transcodes any student recording to H.264/AAC MP4 and returns a signed URL. Caches under a separate `mp4/` prefix and never touches the original. 🚫 No teacher branch, deliberately — see below |
+| `getMediaUrl` | HTTPS; souvenir token, student uid, teacher (scoped to own class) or staff | Mints a **v4 signed URL valid 60 minutes** from a stored URL *or* a bare storage path. ⚠️ The most security-sensitive function here — read the signed-URL section before touching it, including why an *unclaimed* record must NOT be allowed to mint |
+| `manageStaffAdmins` | HTTPS, staff ID token | Add/remove entries in `staffAdmins`. ⚠️ Only existing staff can write it — this is what stopped the self-assigned-staff-role escalation |
+| `getAdminTeacherRoster` | HTTPS, staff ID token | Teacher roster for the staff portal |
+| `generateStaffPasswordReset` | HTTPS, staff ID token | Generates a reset link for a staff account, for an administrator to pass on by hand. ⚠️ Deliberately not auto-sent — see the note above it in the source |
+| `revokeDownloadTokens` | HTTPS, staff ID token | One-shot: strips `firebaseStorageDownloadTokens` from existing objects, killing permanent public links. ✅ Already run 2026-10-03 |
+| `cleanupRawClips` | HTTPS, staff ID token | Retention deleter for raw clips. ⚠️ Read the four safety rules before touching it — it runs against real student media |
+| `adminWipeAllData` | HTTPS, staff ID token | ⚠️⚠️ **Deletes EVERY CLASS AND EVERY STUDENT in the project, for every school.** Authenticates *before* validating the body, and supports `dryRun`. 🚫 The button must never be labelled milder than that |
 
-**Note:** `sendMagicLink` is still deployed but is dead code — teacher auth moved to email+password (see Authentication Model section) and nothing in `src/` calls it anymore. Left in place rather than deleted; safe to remove in a future cleanup.
+⚠️ **11 functions deployed, 11 in source, verified 2026-12-19.** 🚫 Do not add one here without
+deploying it, or deploy one without adding it — the mismatch is how `adminWipeAllData` came to be
+live with no source in the repo. The check:
+```bash
+gcloud functions list --project tarongatracka --format='value(name)' | sort
+grep -oE '^exports\.[a-zA-Z0-9_]+' functions/index.js | sed 's/exports\.//' | sort
+```
+
+~~**Note:** `sendMagicLink` is still deployed but is dead code.~~ ✅ **It was DELETED on
+2026-10-03** during the security review and is not deployed — confirmed against the live function
+list on 2026-12-19. `functions/index.js:49` carries the note saying why not to re-add it.
 
 Deploy: `firebase deploy --only functions`
 
@@ -4757,6 +4925,8 @@ ZooSnooz internal screens (`zzScreen` values): `map` → `animal` (phases: insig
 | `submissionComplete` | `SubmissionCompleteScreen.jsx` | Confetti screen; shows `StudentFeedbackModal` after 600ms |
 | `zoosnooz` | `ZooSnoozScreen.jsx` | Entire ZooSnooz night experience (~2500 lines) |
 | `zooyard` | `ZooYardScreen.jsx` | Entire ZooYard self-attest school experience — see ZooYard Deep Reference |
+| `evolve` | `EvolveScreen.jsx` | Entire Evolve Stage 6 twilight experience — see Evolve Deep Reference. ⚠️ **The viewfinder is a canvas**, see the 12-16 → 12-18 section |
+| `preTest` | `PreTestScreen.jsx` | Five concept questions before the zoo. ⚠️ **Tracka Trek only**, and it gets that for free — `App.jsx` short-circuits every other programme by `sessionType` *before* the screen switch. 🚫 Do not also gate it inside ZooSnooz or Evolve |
 | `documentaryViewer` | `DocumentaryViewer.jsx` | NFC souvenir card; triggered by `docViewCode` in AppContext |
 | `teacherLogin` | `TeacherLoginScreen.jsx` | Magic link email entry |
 | `teacherDashboard` | `TeacherDashboardScreen.jsx` | Hero, class cards, plan panel, Wildly panel, school points. ⚠️ Carries the `data-tour` anchors the tutorial spotlights |
@@ -4799,6 +4969,11 @@ own row, animal aliases only, localStorage-cached so it survives no reception).
 | `TeacherHelpBot` | `TeacherHelpBot.jsx` | Keyword-matched FAQ bot shown in teacher dashboard; 26 pre-written answers (**first match wins — order is behaviour**), and the **Show me around this page** button that replays the tour |
 | `TeacherTutorial` | `TeacherTutorial.jsx` | First-login tour that **spotlights the real dashboard**. ⚠️ Screenshots since deleted — see the 11-13 → 11-15 section |
 | `TutorialOverlay` | `TutorialOverlay.jsx` | Student-side "Dr. Cam" guided tour of the map screen (character image + callouts) |
+| `CountdownRing` | `CountdownRing.jsx` | ⚠️ **The one countdown, used everywhere a student watches time run down.** It replaced four hand-rolled timers that looked like four different products. 🚫 Do not hand-roll a fifth — import this |
+| `ErrorBoundary` | `ErrorBoundary.jsx` | ⚠️⚠️ **Without this, a crash looks like a koala video.** The splash lives outside `#root` and is only ever hidden by JS, so an unmounted tree left the user staring at a full-screen animal video with no message. It hides the splash and **shows the real error**. 🚫 Never replace that with "Something went wrong" |
+| `SignedVideo` / `SignedImage` / `SignedLink` | `SignedMedia.jsx` | Drop-in replacements for `<video src>`, `<img src>` and a download link that swap a stored permanent URL for a short-lived signed one. ⚠️ Components, not a hook, on purpose — see the signed-URL section |
+| `ZooYardOutcomesPanel` | `ZooYardOutcomesPanel.jsx` | The ZooYard view inside Curriculum Alignment — see NSW syllabus outcomes |
+| `ZooYardZoo3D` | `ZooYardZoo3D.jsx` | The habitat picker as the real zoo in 3D (GLB + welded markers) — see ZooYard Deep Reference |
 
 ---
 
@@ -5453,3 +5628,32 @@ own copy of any media pipeline, and the smallest possible additive change to reg
 17. **`generate-pptx.py` / `public/resources/pptx/` are legacy and disconnected.** They predate the Canva-embed Pre/Post-Visit Lessons system and aren't referenced anywhere in-app anymore. Don't assume editing one affects the other.
 
 18. **The mentor report script (`~/.taronga-mentor-report/generate-and-send.sh`) lives outside the repo**, in the user's home directory, along with the `launchd` plist in `~/Library/LaunchAgents/`. Neither is version-controlled. If Cameron sets up a new machine, both need to be recreated — the script content and plist are documented in full in the Weekly Mentor Report Automation section above.
+
+19. ⚠️⚠️ **NEVER PUT A BACKTICK INSIDE A SCOPED STYLESHEET STRING.** The house pattern is
+    `const CD_CSS = ` + a template literal, so a backtick anywhere in it — including one used as
+    markdown emphasis inside a CSS comment — **terminates the literal and breaks the build.**
+    This broke the build **three separate times in one session** (2026-12-16 → 12-18) on the words
+    `gap`, `font: …` and `height: 100%`. 🚫 Reword the comment; do not escape the backtick.
+    A script that edits one of these files should assert the count of backticks is unchanged.
+
+20. ⚠️⚠️ **THE CSS `font:` SHORTHAND REJECTS `inherit` IN ITS FAMILY SLOT, AND DROPS THE WHOLE
+    DECLARATION SILENTLY.** `font: 500 0.76rem/1.5 inherit` is invalid, so size, weight and
+    line-height are all discarded with no console warning and the element inherits its parent's
+    type — which is how an info popover came to render in its heading's bold. 🚫 Write the four
+    properties separately. **An invalid shorthand is not a partial win; it is nothing at all.**
+
+21. ⚠️ **A FLEX ITEM IN AN OVERFLOWING COLUMN NEEDS `flex-shrink: 0` OR IT RENDERS AT HEIGHT 0.**
+    A 1px separator in the class sidebar vanished this way — present in the DOM, correct styles,
+    zero height, invisible. 🚫 Do not debug this by eye. Measure it:
+    `getBoundingClientRect()` says 0, computed style says 1px, and only the first is the truth.
+
+22. 🚫 **NEVER VERIFY A DEPLOY BY WATCHING FOR A COMMENT STRING IN THE SERVED BUNDLE.** The
+    minifier strips comments, so the watcher returns a **false negative forever** and you conclude
+    a push failed that actually landed. Verify with the Actions run plus a code-level marker — an
+    identifier, a class name, a string literal the app actually uses. ⚠️ Related: `index.html` is
+    `max-age=600`, so **testing straight after a push tests the old build** (see Build & Deploy).
+
+23. ⚠️ **A GitHub Pages sub-path returns HTTP 404 with `404.html` as the body, and the app boots
+    fine.** `dist/404.html` is a copy of `index.html`, so the SPA loads and routes correctly; the
+    status code is cosmetic. 🚫 Do not "fix" a 404 on `/adminDashboard` — it is the routing
+    mechanism working. See the GitHub Pages section.
