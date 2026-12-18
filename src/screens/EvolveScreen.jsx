@@ -345,6 +345,8 @@ function Shell({ children, onHome, scroll = true }) {
            against a box whose height came from the aspect, so the video sits at its intrinsic
            size pinned to the top with dead black beneath. */
         .ev-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #0B0A12; }
+        /* The live preview. Sized in CSS, drawn in JS - see the draw loop. */
+        .ev-cam-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #0B0A12; }
 
         /* The shutter row, deliberately the camera-app shape ZooSnooz uses. */
         .ev-shutter { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.15rem 0.25rem; margin-bottom: 0.4rem; }
@@ -822,6 +824,7 @@ export default function EvolveScreen() {
   const filmBlobRef = useRef(null);
 
   const videoRef = useRef(null);
+  const previewCanvasRef = useRef(null);   // what the student actually sees; see the draw loop
   const camRef = useRef(null);
   const recRef = useRef(null);
   const tickRef = useRef(null);
@@ -921,67 +924,50 @@ export default function EvolveScreen() {
   // ── Camera lifecycle ──
   // Forces WebKit to rebuild a live video's layer after the stream changes shape. See the
   // comment on the record-screen <video>.
-  // ⚠⚠ A 1px SIZE NUDGE, NOT display:none. Blanking the element does force the repaint -
-  //    that is how this was proven on the device - but it removes the picture from layout, and
-  //    four of them in a row is a visible stutter. Changing the height by a pixel and putting
-  //    it back on the next frame forces the same relayout with the picture never disappearing.
-  // 🚫 Do not go back to toggling display. If this ever stops working, make the nudge bigger
-  //    or add another one; do not reach for the blanking version first.
-  const nudgeTimers = useRef([]);
-  const nudgePreview = useCallback(() => {
-    const v = videoRef.current;
-    if (!v || !v.isConnected) return;
-    const h = Math.round(v.getBoundingClientRect().height);
-    if (!h) return;
-    v.style.height = (h - 1) + 'px';
-    void v.offsetHeight;
-    requestAnimationFrame(() => { if (v.isConnected) v.style.height = ''; });
-  }, []);
-
-  // ⚠⚠ WHENEVER THE STREAM'S CONSUMERS CHANGE, NOT JUST ON RECORD. Reported after the first
-  //    fix: "sometimes it was shrunk before I clicked the record button". WebKit mis-rasterises
-  //    the layer when the stream is attached as well, so the same nudges run on attach, on
-  //    camera flip and on record.
-  // ⚠️ The delays are the point: an immediate nudge runs BEFORE WebKit breaks the layer and
-  //    does nothing at all. Two is enough now that attach is covered too.
-  const scheduleNudges = useCallback(() => {
-    nudgeTimers.current.forEach(clearTimeout);
-    nudgeTimers.current = [120, 600].map(ms => setTimeout(nudgePreview, ms));
-  }, [nudgePreview]);
-  useEffect(() => () => nudgeTimers.current.forEach(clearTimeout), []);
-
-  const reflowLiveVideo = useCallback(() => scheduleNudges(), [scheduleNudges]);
-
-  // ⚠⚠⚠ NUDGE THE PREVIEW SHORTLY AFTER RECORDING STARTS. DO NOT DO IT AT THE SAME INSTANT.
-  //    Symptom: the viewfinder is correct until Record is pressed, then the picture paints at
-  //    roughly 58% inside a frame that has not moved. Proven on the device with the console,
-  //    before and after pressing Record:
-  //      stage 335x314 · cam 275x314 · video 275x314 · win 375x679   - IDENTICAL both times
-  //      the stream stays 720x1280                                   - IDENTICAL both times
-  //    So neither the layout nor the camera changes. WebKit re-rasterises the video's layer at
-  //    the wrong scale once MediaRecorder attaches as a second consumer of the stream.
-  // ✅ Taking the element out of layout and putting it back repaints that layer at the right
-  //    size. Cameron confirmed by hand: running exactly this in the console AFTER the shrink
-  //    snaps the picture back to full size.
-  // ⚠️ THE TIMING IS THE WHOLE FIX. An earlier attempt reflowed the moment `recording` flipped
-  //    and did nothing, because that runs BEFORE WebKit has broken the layer. These fire after
-  //    it, and several times, because the exact moment is not ours to know.
-  // 🚫 Do not "tidy" this into a single reflow on the state change. That is the version that
-  //    does not work.
-  // ⚠️ ZooSnooz has the same viewfinder shape and has never been tested for this.
-  // ⚠⚠⚠ DELIBERATELY NOT KEYED ON `recording`. Reported after the nudge shipped: pressing
-  //    Record FLIPS the state - normal becomes shrunk, shrunk becomes normal. A toggle, not a
-  //    failure. Two things repaint the layer at that moment, MediaRecorder attaching and our
-  //    own nudge, so they were cancelling each other out and the result was a coin flip.
-  //    Taking `recording` out leaves exactly one of them, so the behaviour is at least
-  //    deterministic and tells us which one does the damage.
-  // ⚠️ If it now NEVER shrinks on Record, our nudge was the thing breaking a good state.
-  //    If it ALWAYS shrinks on Record, MediaRecorder is, and the nudge has to fire later than
-  //    the recorder settles rather than alongside it.
+  // ⚠⚠⚠ THE PREVIEW IS A CANVAS. THE <video> IS NEVER SHOWN. DO NOT "SIMPLIFY" THIS BACK.
+  //    WKWebView rasterises a live <video>'s layer at the wrong scale, and - this is the part
+  //    that makes it unfixable from CSS - EVERY repaint TOGGLES it. Proven on the device:
+  //    pressing Record flips normal to shrunk AND shrunk to normal, flipping the camera flips
+  //    it, and a forced repaint flips it. Six attempts at layout, sizing, transforms and timed
+  //    repaints all failed for the same reason: you cannot settle a toggle by toggling it, and
+  //    nothing in JS can read which of the two states the compositor is currently in.
+  // ✅ A canvas is drawn by us, at a size we choose, so there is no layer to mis-scale. This is
+  //    the same video-into-canvas pattern the ZooSnooz stitcher already uses.
+  // ⚠️ THE <video> STAYS IN THE DOM AND STAYS PAINTED. 2px at opacity 0.01, never
+  //    display:none, visibility:hidden or zero-size - each of those stops the decode on iOS and
+  //    drawImage would get nothing. That trap is documented in CLAUDE.md and cost two days.
+  // ⚠️ The recorder is untouched: it reads the MediaStream, never this element.
   useEffect(() => {
     if (phase !== 'record') return;
-    scheduleNudges();
-  }, [phase, frontCam, scheduleNudges]);
+    const v = videoRef.current, c = previewCanvasRef.current;
+    if (!v || !c) return;
+    const ctx = c.getContext('2d');
+    let raf = 0, stopped = false;
+    const draw = () => {
+      if (stopped) return;
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      if (W && H && (c.width !== W || c.height !== H)) { c.width = W; c.height = H; }
+      const vw = v.videoWidth, vh = v.videoHeight;
+      if (vw && vh && c.width && c.height) {
+        // contain, computed here rather than left to object-fit
+        const sc = Math.min(c.width / vw, c.height / vh);
+        const dw = vw * sc, dh = vh * sc;
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.save();
+        // ⚠️ Mirror the SELFIE preview only, so it reads like a mirror. The recorded clip is
+        //    never mirrored - that is the stream, and it must match the other chapters.
+        if (frontCam) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+        try { ctx.drawImage(v, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh); }
+        catch { /* no frame yet */ }
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
+  }, [phase, frontCam]);
 
   const stopCam = useCallback(() => {
     camRef.current?.getTracks().forEach(t => t.stop());
@@ -1593,15 +1579,13 @@ export default function EvolveScreen() {
                   on .ev-cam above. */}
               <div className="ev-cam-stage">
                 <div className="ev-cam">
-                  {/* ⚠️ iOS: a live camera stream often reports landscape first and flips to
-                      portrait once frames arrive. WebKit keeps the layer it sized for the old
-                      shape and draws the portrait picture as a small rectangle inside it
-                      (Cameron's phone, 2026-11-13; preview was fine because a stored clip never
-                      changes shape). On every shape change, take the video out of layout and put
-                      it back so WebKit rebuilds the layer. */}
+                  {/* ⚠️ PAINTED, NOT HIDDEN. 2px at opacity 0.01 keeps iOS decoding frames for
+                      drawImage. 🚫 display:none, visibility:hidden and zero size each kill the
+                      decode on iOS and the canvas would draw nothing. */}
                   <video ref={videoRef} playsInline muted autoPlay
-                    onLoadedMetadata={reflowLiveVideo} onResize={reflowLiveVideo}
-                    style={{ transform: frontCam ? 'scaleX(-1)' : 'none' }} />
+                    style={{ position:'absolute', width:'2px', height:'2px', opacity:0.01,
+                             zIndex:-1, pointerEvents:'none' }} />
+                  <canvas ref={previewCanvasRef} className="ev-cam-canvas" />
                   {recording && (
                     <div style={{ position:'absolute', top:'0.7rem', left:'50%', transform:'translateX(-50%)', background:'rgba(193,39,45,0.92)', color:'white', padding:'0.28rem 0.75rem', borderRadius:999, fontSize:'0.78rem', fontWeight:700, display:'flex', alignItems:'center', gap:'0.35rem', backdropFilter:'blur(4px)' }}>
                       <span style={{ width:'7px', height:'7px', borderRadius:'50%', background:'white', animation:'bflDot 0.8s ease-in-out infinite' }} />
